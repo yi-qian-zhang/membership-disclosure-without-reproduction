@@ -4,7 +4,8 @@ Called at every scored snapshot of a real-model run (`--downstream` + `--downstr
 hyena.py). For each task:
   * linear probe  — frozen mean-pooled last hidden states -> logistic regression (sklearn); cheap, measures representation quality
   * fine-tune     — DNABERT-2 recipe scaled down: deepcopy of the model + linear head on mean-pooled states, AdamW lr 3e-5,
-                    batch 32, 2 epochs on up to N_TRAIN labelled sequences (the paper: 3 epochs on all); the copy is discarded
+                    batch 32, 2 epochs on up to N_TRAIN labelled sequences (the paper's Table 7: 3 epochs for human TF and
+                    the histone sets, 4 for promoter/core-promoter all, 5 for splice, on the full split); the copy is discarded
 Both report accuracy and MCC (the GUE metric; multi-class MCC for splice) on the task's full test split.
 
 Tasks (files data/gue/<task>_{train,dev,test}.csv, column 'sequence' / 'label'):

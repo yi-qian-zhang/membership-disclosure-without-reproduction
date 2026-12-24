@@ -1,6 +1,85 @@
-# Membership Disclosure without Sequence Reproduction
+# Calibrating membership audits for genomic language models
 
 **English** | [简体中文](README.zh-CN.md)
+
+This repository supports *Beyond Sequence Recovery: Calibrating Membership Privacy Audits for Genomic Language Models*. For the earlier ranking and tokenization study, jump to [original results](#main-findings) or [its reproduction commands](#quick-start-regenerate-figures-and-tables). Table and figure numbers below the original study heading refer to that study.
+
+## Paired audit
+
+At nominal 1% FPR, reference gain flags **23–26 of 50** phased single-copy members in fresh windows at DNABERT-2 epoch 150, up from 0–2 at epoch 15. It flags **48–49 of 50** when each record is shuffled throughout training, calibration and testing. With the phased model and test records held fixed, switching **only calibration** to shuffled nonmembers raises the observed FPR of **negative loss** to 37.9–40.7%. These comparisons answer different questions. The earlier 18–26% result measures rank among candidates.
+
+### Offline reproduction
+
+From the repository root, use Python 3.10+ without optimization. Only drawing needs an extra package.
+
+```bash
+python -I paired_audit/check.py
+python -m pip install "reportlab==5.0.1"
+python -I paired_audit/draw.py
+```
+
+The check reads 15 aggregate CSV files (407 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
+
+| Long draft | [Aggregate inputs](paired_audit/) | Interpretation |
+| --- | --- | --- |
+| Table 1, Figures 2–3 | `scores.csv`, `pretrained.csv`, `gc.csv`, `probe.csv` | B denotes DNABERT-2, N denotes NT 250M. Both use phased training and tests here. The shuffled column changes calibration only. |
+| Table 2, A18, A22–A23 | `cross.csv`, `paired.csv`, `reversed.csv` | Construction applies jointly to training and testing. Calibration varies by column. AUROC is unchanged within a row. Reversal exchanges the two nonmember halves and refits thresholds. |
+| Table 3, A13, A15–A17 | `ranking.csv`, `conditional.csv`, `crossfit.csv`, `gc.csv`, `sequence.csv` | Original denotes positional records, separate from the shuffled arm. GC halves each contain 1,500 nonmembers. |
+| Table 4, A14, A19 | `conditional.csv`, `beam.csv`, `search.csv` | Top and any-list hits use the hidden 48 nt. Beam search receives true slot geometry. Short first outputs fail. The one single-copy list hit at widths 4 and 16 is the same target. |
+| A20–A21 | `allele_calibration.csv`, `allele_detection.csv` | Singleton versus other rare anchors. A20 varies calibration only, with the test set fixed. |
+
+For each final model the ascending threshold orders 2,971 and 2,998 target 1% and 0.1% FPR. Only strictly higher scores count. TP uses 50 members and FP uses 3,000 test nonmembers disjoint from the 3,000 calibration records. The five B runs share nonmembers. Three reuse the same members. The paired intervals use 2,000 within-run resamples in each of the three strata, paired by index across constructions. Differences are shuffled minus phased in percentage points. The two GC halves use threshold order 1,486 and stable sorting by GC count. Seed 123 gives the random half.
+
+### Local reconstruction with public inputs
+
+The following optional Linux workflow trains models on one visible GPU. For a non-executing preview use `python -m paired_audit.run fit --plan`. Keep input data and the entire work directory outside the checkout. Use fresh directories for a new setup. No rare windows, provenance by participant, individual scores or fitted checkpoints are distributed.
+
+1. Put the chr22 VCF and FASTA described in [model measurements](#reproduce-model-measurements) under `$GLMEXT_DATA/human/`. Place the [GUE](https://github.com/MAGICS-LAB/DNABERT_2) human promoter 300 all train/test splits in `$GLMEXT_DATA/gue/prom_300_all_{train,test}.csv` with columns `sequence,label`.
+2. Download the [DNABERT-2 MLM](https://huggingface.co/zhihan1996/DNABERT-2-117M) files into `$DNABERT2_ROOT` and [NT v2 250M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-250m-multi-species) into `$NT_ROOT/nucleotide-transformer-v2-250m-multi-species/`. Review the upstream custom code before loading it. [Input hashes](paired_audit/inputs.sha256) identify the exact source files used. A different assembly, FASTA layout, model snapshot or code file can change the checks.
+3. Adjust the paths below. The first builder reconstructs the old positional exclusion set. The second selects 400 training-pool records and 6,000 external records using phased SNVs, including common alleles. The old builder's phased flag does not implement that selection. Both model loaders read their local checkpoint directories. If the hash check fails, inspect the input version before running training.
+
+```bash
+export GLMEXT_DATA="$HOME/genomic-inputs"
+export DNABERT2_ROOT="$HOME/models/DNABERT2"
+export NT_ROOT="$HOME/models/NT"
+export AUDIT_WORK="$HOME/paired-local"
+export CUDA_VISIBLE_DEVICES=0
+export OPENBLAS_NUM_THREADS=1
+python3.10 -m venv .venv-paired
+source .venv-paired/bin/activate
+python -m pip install "numpy==1.24.3" "torch==2.1.1" "scipy==1.15.1" \
+    "scikit-learn==1.5.1" "transformers==4.29.2" "tokenizers==0.13.3" \
+    "huggingface_hub==0.24.6" "einops==0.8.0"
+python -m paired_audit.verify_inputs bpe
+python -m pilot2.human_canary --seed 0
+python -m paired_audit.records --out "$GLMEXT_DATA/reviewer_20261030_v1"
+python -m paired_audit.run fit
+python -m paired_audit.run cross
+python -m paired_audit.run statistics
+python -m paired_audit.run trajectory
+python -m paired_audit.run beam
+python -m paired_audit.run original
+python -m paired_audit.run diagnostics
+deactivate
+```
+
+`fit` builds five phased and five shuffled fits. `cross` scores the opposite calibration construction with the same batch boundaries. `statistics` reads these caches only. The next two stages evaluate the phased checkpoints and beam lists. `original` and `diagnostics` supply the positional comparison, ranking, variant and search controls. For the NT panel, keep the same paths and use a separate environment. The NT stage checks the BPE host and record alignment before training three seeds.
+
+```bash
+python3.10 -m venv .venv-nt
+source .venv-nt/bin/activate
+python -m pip install "numpy==1.24.3" "torch==2.1.1" "transformers==4.44.2" \
+    "tokenizers==0.19.1" "huggingface_hub==0.24.6"
+python -m paired_audit.verify_inputs nt
+python -m paired_audit.run nt
+python -m paired_audit.export --out "$AUDIT_WORK/tables"
+python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
+deactivate
+```
+
+The export command requires all stages and an empty output directory. Set `AUDIT_TABLES` to that directory to draw your own results. Floating-point kernels and software versions can affect trained scores. To compare with the released tables, run the offline check with and without `--data`. The code never downloads a private checkpoint.
+
+## Original study
 
 Code and measurements for *Membership Disclosure without Sequence Reproduction:
 Privacy Leakage from Fine-Tuned Genomic Language Models*.
@@ -132,7 +211,7 @@ reference: the GRCh38 assembly with decoy and HLA sequences. These are upstream
 data filenames, not scripts. `chr22.fa` is the local chromosome-specific input
 expected by the builder. Exact filenames and file dates are documented here;
 the paper supplement retains the scientific dataset and reference-assembly names.
-The main experiment uses the builder's historical positional construction:
+The earlier ranking experiment uses the builder's historical positional construction:
 
 ```bash
 python -m pilot2.human_canary

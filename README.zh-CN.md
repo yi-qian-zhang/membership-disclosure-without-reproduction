@@ -1,6 +1,85 @@
-# 不复现序列的成员泄露
+# 基因组语言模型的成员隐私审计与校准
 
 [English](README.md) | **简体中文**
+
+当前长稿为 *Beyond Sequence Recovery: Calibrating Membership Privacy Audits for Genomic Language Models*。早期排序与分词实验的[核心结果](#核心结果)和[复现命令](#quick-start)保留在下半部分。“早期研究”之后的图表编号沿用原稿。
+
+## 配对审计
+
+名义误报率 1% 时，DNABERT-2 在新窗口中用参考增益检出 **23–26/50** 条单拷贝定相记录，第 15 轮仅为 0–2/50，第 150 轮达到上述范围。训练、校准、测试均使用逐条打乱的记录时，第 150 轮检出 **48–49/50**。固定定相模型与测试集，**只打乱校准记录**，负损失的实测误报率升到 37.9–40.7%。这两项比较分别衡量记录构造与阈值选择。早期的 18–26% 是候选集内的排名第一比例。
+
+### 用汇总数据离线复核
+
+从仓库根目录运行，使用 Python 3.10 或更新版本，保留断言。只有重画图需要安装额外依赖。
+
+```bash
+python -I paired_audit/check.py
+python -m pip install "reportlab==5.0.1"
+python -I paired_audit/draw.py
+```
+
+检查脚本读取 15 份 CSV 共 407 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 2、3 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
+
+| 长稿位置 | [汇总输入](paired_audit/) | 口径 |
+| --- | --- | --- |
+| 表 1，图 2–3 | `scores.csv`、`pretrained.csv`、`gc.csv`、`probe.csv` | B 为 DNABERT-2，N 为 NT 250M。都用定相记录训练与测试，shuffled 仅改变校准。 |
+| 表 2、A18、A22–A23 | `cross.csv`、`paired.csv`、`reversed.csv` | 行对应训练与测试共同采用的记录构造，列对应校准构造。同一行的 AUROC 不随阈值改变。互换两批非成员后重新拟合阈值。 |
+| 表 3、A13、A15–A17 | `ranking.csv`、`conditional.csv`、`crossfit.csv`、`gc.csv`、`sequence.csv` | original 是早期按位点构造的记录，与打乱组分开。GC 分半每组 1,500 条。 |
+| 表 4、A14、A19 | `conditional.csv`、`beam.csv`、`search.csv` | 首选和候选列表都按隐藏的 48 nt 计。束搜索知道真实槽位布局，过短算失败。宽度 4 和 16 的单拷贝命中是同一条。 |
+| A20–A21 | `allele_calibration.csv`、`allele_detection.csv` | 锚点等位基因计数分组。A20 只重抽校准记录，测试集固定。 |
+
+校准阈值从小到大取第 2,971 或 2,998 个分数，对应名义误报率 1% 或 0.1%，严格大于阈值才记为命中。每次对 50 条单拷贝成员和 3,000 条独立于校准集的测试非成员计数。五组 B 运行共用同一批校准和测试非成员，其中三组的成员也相同。每组分别对成员、校准非成员和测试非成员重抽 2,000 次，两种构造共用抽样下标。差值为打乱减定相，单位为百分点。GC 分半按 GC 数量稳定排序，阈值取第 1,486 个分数，随机半组用种子 123。
+
+### 从公开输入在本地重做
+
+以下 Linux 可选流程在一张可见 GPU 上训练。仅查看阶段说明可执行 `python -m paired_audit.run fit --plan`。输入和工作目录均放到仓库外，首次运行使用新目录。公开材料不提供罕见窗口、参与者标识、逐条分数或微调后的权重。
+
+1. 按下方“重新训练与测量”准备 chr22 的 VCF 与 FASTA，放在 `$GLMEXT_DATA/human/`。将 [GUE](https://github.com/MAGICS-LAB/DNABERT_2) 人类启动子 300 all 的训练集和测试集放在 `$GLMEXT_DATA/gue/prom_300_all_{train,test}.csv`，列名为 `sequence,label`。
+2. 将 [DNABERT-2](https://huggingface.co/zhihan1996/DNABERT-2-117M) 的 MLM 文件置于 `$DNABERT2_ROOT`，将 [NT v2 250M](https://huggingface.co/InstaDeepAI/nucleotide-transformer-v2-250m-multi-species) 置于 `$NT_ROOT/nucleotide-transformer-v2-250m-multi-species/`。加载前检查上游自定义代码。[输入哈希清单](paired_audit/inputs.sha256)记录实际实验所用版本，参考组装、FASTA 格式、模型快照或代码版本不同都会影响校验。
+3. 根据本机情况调整下方路径。第一步构建早期按位点生成的排除集，第二步按定相 SNV 构建 400 条训练池记录和 6,000 条外部记录，并计入常见等位基因。旧脚本的 phased 参数不执行这套筛选。
+
+```bash
+export GLMEXT_DATA="$HOME/genomic-inputs"
+export DNABERT2_ROOT="$HOME/models/DNABERT2"
+export NT_ROOT="$HOME/models/NT"
+export AUDIT_WORK="$HOME/paired-local"
+export CUDA_VISIBLE_DEVICES=0
+export OPENBLAS_NUM_THREADS=1
+python3.10 -m venv .venv-paired
+source .venv-paired/bin/activate
+python -m pip install "numpy==1.24.3" "torch==2.1.1" "scipy==1.15.1" \
+    "scikit-learn==1.5.1" "transformers==4.29.2" "tokenizers==0.13.3" \
+    "huggingface_hub==0.24.6" "einops==0.8.0"
+python -m paired_audit.verify_inputs bpe
+python -m pilot2.human_canary --seed 0
+python -m paired_audit.records --out "$GLMEXT_DATA/reviewer_20261030_v1"
+python -m paired_audit.run fit
+python -m paired_audit.run cross
+python -m paired_audit.run statistics
+python -m paired_audit.run trajectory
+python -m paired_audit.run beam
+python -m paired_audit.run original
+python -m paired_audit.run diagnostics
+deactivate
+```
+
+`fit` 分别训练五组定相与五组打乱模型，`cross` 保持原始批次边界交叉评分，`statistics` 只读取这些缓存。随后测量训练轨迹和束搜索。`original` 与 `diagnostics` 补充按位点构造的对比、候选排名、变异位点及解码对照。下方 NT 阶段沿用相同路径，切换独立环境，先与 BPE 的窗口和记录核对，再训练三个种子。
+
+```bash
+python3.10 -m venv .venv-nt
+source .venv-nt/bin/activate
+python -m pip install "numpy==1.24.3" "torch==2.1.1" "transformers==4.44.2" \
+    "tokenizers==0.19.1" "huggingface_hub==0.24.6"
+python -m paired_audit.verify_inputs nt
+python -m paired_audit.run nt
+python -m paired_audit.export --out "$AUDIT_WORK/tables"
+python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
+deactivate
+```
+
+导出前需完成所有阶段，目标目录为空。将 `AUDIT_TABLES` 指向该目录即可用自己的结果绘图。浮点计算与软件版本可能影响分数，分别带与不带 `--data` 运行检查脚本即可比较两组结果。
+
+## 早期研究
 
 论文 *Membership Disclosure without Sequence Reproduction:
 Privacy Leakage from Fine-Tuned Genomic Language Models* 的代码与测量结果。

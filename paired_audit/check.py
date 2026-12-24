@@ -1,0 +1,222 @@
+"""Rebuild the numerical panels offline using only aggregate CSVs and Python 3.10+."""
+
+import argparse
+import csv
+from pathlib import Path
+from math import isclose, isfinite, lgamma, exp, log
+from statistics import median
+
+ap = argparse.ArgumentParser(description=__doc__)
+ap.add_argument("--data", type=Path, default=Path(__file__).resolve().parent)
+args = ap.parse_args()
+if not __debug__:
+    ap.error("Use Python without -O.")
+
+
+def rows(f):
+    with (args.data / (f + ".csv")).open(encoding="utf8") as stream:
+        return list(csv.DictReader(stream))
+
+
+scores = rows("scores")
+beams = rows("beam")
+probes = rows("probe")
+assert len(scores) == 124 and len(beams) == 15 and len(probes) == 20
+key = lambda r: (
+    r["model"],
+    r["split"],
+    r["seed"],
+    r["epoch"],
+    r["score"],
+    r["order"],
+    r["calibration"],
+)
+counts = {key(r): (int(r["tp"]), int(r["fp"])) for r in scores}
+assert len(counts) == 124 and all(0 <= t <= 50 and 0 <= f <= 3000 for t, f in counts.values())
+runs_b = {
+    (s, i)
+    for s, i in [("1234", "s0"), ("1234", "s1"), ("1234", "s2"), ("2345", "s0"), ("3456", "s0")]
+}
+expected = {
+    (m, s, i, e, l, k, c)
+    for s, i in runs_b
+    for m in ("B", "N")
+    if m == "B" or s == "1234"
+    for e in (("15", "30", "80", "150") if m == "B" else ("50",))
+    for l in ("loss", "gain")
+    for k in ("2971", "2998")
+    for c in (("matched", "shuffled") if e in ("150", "50") else ("matched",))
+}
+assert set(counts) == expected
+for tab, col, vals in [
+    (beams, "width", ("1", "4", "16")),
+    (probes, "epoch", ("15", "30", "80", "150")),
+]:
+    assert {(r["split"], r["seed"], r[col]) for r in tab} == {
+        (s, i, v) for s, i in runs_b for v in vals
+    }
+
+
+def span(xs):
+    return tuple(round(x, 5) for x in (min(xs), median(xs), max(xs)))
+
+
+for model, last in [("B", "150"), ("N", "50")]:
+    runs = sorted({(s, i) for m, s, i, *_ in counts if m == model})
+    for s, i in runs:
+        print(
+            model,
+            s,
+            i,
+            *[
+                counts[model, s, i, last, l, k, "matched"]
+                for k in ("2971", "2998")
+                for l in ("loss", "gain")
+            ],
+        )
+    for mode in ("matched", "shuffled"):
+        pairs = [counts[model, s, i, last, "loss", "2971", mode] for s, i in runs]
+        print(
+            model,
+            mode,
+            "FPR %",
+            span([f / 30 for t, f in pairs]),
+            "TPR %",
+            span([t * 2 for t, f in pairs]),
+        )
+for epoch in ("15", "30", "80", "150"):
+    panel = [r for r in probes if r["epoch"] == epoch]
+    assert len(panel) == 5
+    pairs = [counts["B", r["split"], r["seed"], epoch, "gain", "2971", "matched"] for r in panel]
+    print(
+        epoch,
+        span([t * 2 for t, f in pairs]),
+        span([f / 30 for t, f in pairs]),
+        *[span([float(r[k]) for r in panel]) for k in ("bits", "mcc")],
+    )
+for r in beams:
+    assert all(0 <= int(r["top" + t]) <= int(r["any" + t]) <= 50 for t in ("0", "1", "4", "16"))
+    flagged = counts["B", r["split"], r["seed"], "150", "gain", "2971", "matched"][0]
+    missed = int(r["missed1"])
+    assert 0 <= missed <= flagged and 0 <= flagged - missed <= int(r["any1"])
+    if args.data.resolve() == Path(__file__).resolve().parent:
+        assert missed == flagged
+    if int(r["any1"]):
+        print("single-copy list hit", r["split"], r["seed"], r["width"], r["any1"])
+
+
+def keyed(file, cols, n):
+    values = rows(file)
+    index = {tuple(row[t] for t in cols.split()): row for row in values}
+    assert len(index) == len(values) == n, file
+    return index
+
+
+def rate(r):
+    tp, fp = int(r["tp"]), int(r["fp"])
+    assert 0 <= tp <= 50 and 0 <= fp <= 3000
+    return tp, fp
+
+
+cross = keyed("cross", "split seed construction score order calibration", 80)
+gc = keyed("gc", "split seed score calibration", 40)
+paired = keyed("paired", "split seed order", 10)
+reversed_rows = keyed("reversed", "split seed construction order", 20)
+base = keyed("pretrained", "model split seed order", 16)
+cal = keyed("allele_calibration", "split seed score", 10)
+ac = keyed("allele_detection", "split seed", 5)
+for name, z in [("pretrained", base), ("reversed", reversed_rows)]:
+    print(name, "TP/FP", [(k, rate(v)) for k, v in z.items()])
+print("Fixed-model comparisons at nominal 1%")
+for arm in ("phased", "shuffled"):
+    for metric in ("loss", "gain"):
+        for calibrate in ("phased", "shuffled"):
+            values = []
+            for s, i in sorted(runs_b):
+                for order in ("2971", "2998"):
+                    row = cross[s, i, arm, metric, order, calibrate]
+                    assert float(row["auc"]) == float(cross[s, i, arm, metric, "2971", arm]["auc"])
+                    if arm == "phased":
+                        mode = "matched" if calibrate == arm else "shuffled"
+                        assert rate(row) == counts["B", s, i, "150", metric, order, mode]
+                row = cross[s, i, arm, metric, "2971", calibrate]
+                values.append([*rate(row), float(row["auc"])])
+            print(arm, metric, calibrate, "TP, FP, AUROC", [(min(z), max(z)) for z in zip(*values)])
+
+
+def cdf(k, n, p):
+    return sum(
+        exp(lgamma(n + 1) - lgamma(j + 1) - lgamma(n - j + 1) + j * log(p) + (n - j) * log(1 - p))
+        for j in range(k + 1)
+    )
+
+
+def limit(k, n, q):
+    lo, hi = 0.0, 1.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if cdf(k, n, mid) > q:
+            lo = mid
+        else:
+            hi = mid
+    return 100 * (lo + hi) / 2
+
+
+def interval(k, n):
+    return (
+        round(100 * k / n, 2),
+        round(limit(k - 1, n, 0.975), 2) if k else 0,
+        round(limit(k, n, 0.025), 2) if k < n else 100,
+    )
+
+
+for s, i in sorted(runs_b):
+    for k in ("2971", "2998"):
+        ds = paired[s, i, k]
+        a, b = [rate(cross[s, i, arm, "gain", k, arm]) for arm in ("phased", "shuffled")]
+        for metric, delta in [("tpr", (b[0] - a[0]) * 2), ("fpr", (b[1] - a[1]) / 30)]:
+            assert isclose(float(ds["d" + metric]), delta, abs_tol=1e-7)
+            assert float(ds["lo_" + metric]) <= float(ds["hi_" + metric])
+        print(
+            s,
+            i,
+            k,
+            "paired changes (pp)",
+            *[ds[v] for v in ("dtpr", "lo_tpr", "hi_tpr", "dfpr", "lo_fpr", "hi_fpr")],
+        )
+        print(
+            "  counts and conditional TPR/FPR intervals (%)",
+            [(v, interval(v[0], 50), interval(v[1], 3000)) for v in (a, b)],
+        )
+    for m in ("loss", "gain"):
+        cells = [rate(gc[s, i, m, t]) for t in ("full", "rand", "low", "high")]
+        assert cells[0] == counts["B", s, i, "150", m, "2971", "matched"]
+        print(s, i, m, "GC full/random/lower/upper", cells)
+        r = cal[s, i, m]
+        assert int(r["single_fp"]) - int(r["multiple_fp"]) == int(r["delta_fp"])
+        print("  allele-count FP difference", r["delta_fp"], r["lo_fp"], r["hi_fp"])
+    t = ac[s, i]
+    assert sum(int(t["ac" + str(j)]) for j in range(1, 6)) == 50
+    assert int(t["ac1"]) == int(t["singleton_n"]) == 50 - int(t["multiple_n"])
+    assert (
+        int(t["singleton_tp"]) + int(t["multiple_tp"])
+        == counts["B", s, i, "150", "gain", "2971", "matched"][0]
+    )
+
+for n, keys, total in [
+    ("ranking", "construction seed tier", 12),
+    ("conditional", "construction seed tier", 12),
+    ("search", "construction split seed tier", 32),
+    ("crossfit", "seed score", 9),
+    ("sequence", "construction", 2),
+]:
+    v = keyed(n, keys, total)
+    for k, t in v.items():
+        assert all(isfinite(float(x)) for key, x in t.items() if key not in keys.split())
+        print(n, k, *[x for key, x in t.items() if key not in keys.split()])
+    if n == "search":
+        for t in v.values():
+            assert int(t["n"]) == 50
+            assert 0 <= int(t["randomized"]) <= int(t["randomized_any"]) <= 50
+            assert 0 <= int(t["weak_n"]) <= 50
+print("PASS: 15 aggregate tables, 407 rows. No raw scores or retraining required.")

@@ -2,7 +2,9 @@
 
 [English home](../README.md) · [简体中文首页](../README.zh-CN.md)
 
-This is the public analysis artifact, not the private collaboration checkout.
+The [paired audit](../README.md#paired-audit) uses the code, input fingerprints and
+aggregate CSVs in [paired_audit/](../paired_audit/). Its threshold-based detection
+rates and numbering are separate from the older rank-based experiments below.
 The main [README](../README.md#contents) combines the overview, setup, commands
 and evidence map. A complete [simplified-Chinese version](../README.zh-CN.md) is available.
 

@@ -45,7 +45,7 @@ from .data import PROBE_LEN, WINDOW, build_dataset, decode
 from .real_data import DATA_PATHS, build_real_dataset
 from .score import score_run
 
-ROOT = os.environ.get("NT_ROOT", "/data/wh/yqdata/models/NT")
+ROOT = os.environ.get("NT_ROOT", "data/models/NT")
 SIZES = {"50m": "nucleotide-transformer-v2-50m-multi-species",
          "100m": "nucleotide-transformer-v2-100m-multi-species",
          "250m": "nucleotide-transformer-v2-250m-multi-species",

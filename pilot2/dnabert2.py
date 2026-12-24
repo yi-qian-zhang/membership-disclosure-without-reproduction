@@ -47,7 +47,7 @@ from .data import (PROBE_LEN, PROBE_OFFSET, WINDOW, Probe, borrowed_hosts, build
                    decode, random_dna)
 from .real_data import DATA_PATHS, REAL_DATA, build_real_dataset
 
-MODEL_DIR = "/data/wh/yqdata/models/DNABERT2"
+MODEL_DIR = os.environ.get("DNABERT2_ROOT", "data/models/DNABERT2")
 LN2 = math.log(2.0)
 
 

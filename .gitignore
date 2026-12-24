@@ -57,3 +57,23 @@ reproduced/
 
 # Separate NT reproduction environment
 /.venv-nt/
+
+# Exclude manuscripts, slide decks and model-level data from the public repository.
+/arxiv_draft/
+/ismb/
+/arxiv-overleaf/
+*.tex
+*.bib
+*.bbl
+*.pptx
+*.pdf
+*.pt
+*.npz
+*.safetensors
+*.vcf*
+*.fasta
+*.fa
+*.npy
+/paired_audit/figures/
+
+/.venv-paired/

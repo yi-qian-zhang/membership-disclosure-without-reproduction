@@ -1,0 +1,13 @@
+construction,seed,tier,before,after,nearest,redraw_mean
+phased,s0,1,0,3,3,3.778
+phased,s0,0,1,0,0,0.259
+original,s0,1,0,9,11,11.544
+original,s0,0,0,0,0,0.207
+phased,s1,1,0,5,4,4.603
+phased,s1,0,0,0,0,0.006
+original,s1,1,2,11,13,13.419
+original,s1,0,1,0,0,0.253
+phased,s2,1,0,5,5,4.622
+phased,s2,0,0,0,0,0.142
+original,s2,1,1,13,14,15.608
+original,s2,0,0,0,0,0.272
