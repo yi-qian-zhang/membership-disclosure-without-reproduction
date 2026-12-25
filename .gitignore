@@ -77,3 +77,17 @@ reproduced/
 /paired_audit/figures/
 
 /.venv-paired/
+
+# Raw runs and linkable metadata stay in private storage.
+/results/scale22/
+data_meta.json
+*.fastq*
+*.fna*
+*.fa.gz
+*.fasta.gz
+*.bed
+*.bam
+*.cram
+*.parquet
+*.pkl
+*.npy.gz

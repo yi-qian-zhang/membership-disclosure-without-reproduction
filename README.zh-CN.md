@@ -340,7 +340,7 @@ python -m pilot2.export_figure_data --root outputs --out reproduced/figure_data.
 | Scorer 审计（`app:measurement`, `app:bpenorm`） | `bpe_divisor_final.json` 及 E. coli 报告；`pilot2/score.py` 中的定义 | 2,000 次评估包括 tier 0；500 次合并对照不等于三个 headline 的 50 条对照。 |
 | 效用（`tab:a6`, `sec:blind`） | `results/dnabert_gue_ds/utility_downstream.json`、`utility_at_leak.json`；表格和绘图程序 | 配置/检查点去重后合并任务面板；包含零 MCC；冻结探针与微调头分开。 |
 | Edge-conditioned 解码 | `results/human_mlm/infill_audit.md`；生成的 `t_infill_summary.tex`、`t_infill_cells.csv` | 88 个配置、264 个 tier 行、每行 20 条；完整分组可从公开审计报告重新生成。 |
-| 数据划分与语料规模 | 生成的 `t_draws.tex`；`results/scale22/`、`results/big20x/` | 窗口数不是独立参与者数；20 倍数据也改变更新次数。 |
+| 数据划分与语料规模 | 生成的 `t_draws.tex`；`results/figure_data.csv`（`scale22/n*` 分组）、`results/compact_table_cells.json`、`results/big20x/` | 窗口数不是独立参与者数；20 倍数据也改变更新次数。 |
 
 `outputs/` 指原始运行和检查点目录，不表示公开仓库包含这些文件。
 已公开的聚合报告在 `results/`；来源清单标明原始路径，并不承诺分发相应权重。
@@ -348,6 +348,9 @@ python -m pilot2.export_figure_data --root outputs --out reproduced/figure_data.
 
 <a id="release-boundaries"></a>
 ## 发布范围与解释边界
+
+复现请使用当前版本。早期版本的语料规模实验目录含逐条元数据和序列。当前版本已移除这些目录及关联评分，保留汇总值。
+旧提交和既有副本仍可能含有这些数据，请勿转发旧快照。运行 `python check_release.py` 可检查暂存区是否存在已知披露模式。
 
 原始输入来自公开来源。仓库提供聚合测量和去除敏感字段的评估记录，
 不分发完整稀有记录集合、锚定位点到样本的关联信息、或包含这些记录的微调权重。

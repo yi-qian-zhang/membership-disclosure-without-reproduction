@@ -363,7 +363,7 @@ export above goes to `reproduced/`; plotting commands otherwise read the committ
 | Scorer audit (`app:measurement`, `app:bpenorm`) | `bpe_divisor_final.json`, corresponding E. coli reports; scorer definitions in `pilot2/score.py` | 2,000 evaluations include tier 0. Pooled 500-control rates are not the three headline 50-record controls. |
 | Utility (`tab:a6`, `sec:blind`) | `results/dnabert_gue_ds/utility_downstream.json`, `utility_at_leak.json`; `pilot2/appendix_tables.py`, `figures_privacy.py` | Deduplicate configuration/checkpoint rows before combining task panels; retain zero MCC. Frozen and fine-tuned heads are different probes. |
 | Edge-conditioned decoding | `results/human_mlm/infill_audit.md`; generated `t_infill_summary.tex`, `t_infill_cells.csv` | 88 configurations, 264 tier rows, 20 records each. Full grouped rows can be regenerated from the published audit report. |
-| Split redraw / corpus size | Generated `t_draws.tex`; `results/scale22/`, `results/big20x/` | More windows are not more independently sampled participants. The 20-fold dataset also changes update count. |
+| Split redraw / corpus size | Generated `t_draws.tex`; `results/figure_data.csv` (groups `scale22/n*`), `results/compact_table_cells.json`, `results/big20x/` | More windows are not more independently sampled participants. The 20-fold dataset also changes update count. |
 
 `outputs/` denotes original run directories and checkpoints, not files promised in
 this public checkout. The consolidated rare-record collection and fine-tuned weights
@@ -373,6 +373,12 @@ they are distributed. Use the source manifests and the campaign details below
 rather than inferring a command from a paper table number.
 
 ## Release boundaries and interpretation
+
+Use the current checkout for reproduction. Earlier revisions included record-level
+metadata and sequences from the historical corpus-size study. We removed those
+run directories and their linked scores from the current tree. Earlier commits
+and copies may retain them. Please avoid redistributing those snapshots.
+Run `python check_release.py` to scan staged files for known disclosure patterns.
 
 All source inputs are public. The release includes aggregate measurements and
 redacted evaluation records, but not the consolidated human canary collection,

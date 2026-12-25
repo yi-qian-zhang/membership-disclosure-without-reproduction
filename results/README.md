@@ -15,7 +15,10 @@ different operation; do not overwrite the published CSV while checking the paper
 `rank1_rate` measures candidate ranking and `exact_rate` prefix exact recovery.
 Never-trained controls have tier 0. Their ranking rates are not universally zero;
 the paper distinguishes host conditions, checkpoints and repetition-matched donors.
-Synthetic runs may contain metadata for randomly generated strings. The release
+Use the `scale22/n*` groups of `figure_data.csv` and `compact_table_cells.json`
+for the corpus-size comparisons. This checkout excludes the historical run
+directories and their linked per-record output. Older snapshots can contain
+sensitive data and should not be redistributed. The current release
 does not include the consolidated human canary NPZ, human sample-linking metadata,
 or fine-tuned model weights. These are not promised as public downloads.
 
