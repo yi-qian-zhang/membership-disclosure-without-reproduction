@@ -8,6 +8,8 @@
 
 名义误报率 1% 时，DNABERT-2 在新窗口中用参考增益检出 **23–26/50** 条单拷贝定相记录，第 15 轮仅为 0–2/50，第 150 轮达到上述范围。训练、校准、测试均使用逐条打乱的记录时，第 150 轮检出 **48–49/50**。固定定相模型与测试集，**只打乱校准记录**，负损失的实测误报率升到 37.9–40.7%。这两项比较分别衡量记录构造与阈值选择。早期的 18–26% 是候选集内的排名第一比例。
 
+**微调前的基线。** 固定定相测试记录，同样替换校准集，预训练 DNABERT-2 负损失的误报率从 0.8–1.0% 升到 38.7–40.5%，预训练 NT 250M 从 0.9% 升到 22.7%。在校准集匹配的情况下，DNABERT-2 第 80 轮的参考增益检出 8–13/50 条成员，误报 17–30/3,000 条非成员。
+
 ### 用汇总数据离线复核
 
 从仓库根目录运行，使用 Python 3.10 或更新版本，保留断言。只有重画图需要安装额外依赖。
@@ -18,7 +20,7 @@ python -m pip install "reportlab==5.0.1"
 python -I paired_audit/draw.py
 ```
 
-检查脚本读取 15 份 CSV 共 407 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 2、3 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
+检查脚本读取 20 份 CSV 共 435 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 2、3 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
 
 | 长稿位置 | [汇总输入](paired_audit/) | 口径 |
 | --- | --- | --- |
@@ -27,8 +29,13 @@ python -I paired_audit/draw.py
 | 表 3、A13、A15–A17 | `ranking.csv`、`conditional.csv`、`crossfit.csv`、`gc.csv`、`sequence.csv` | original 是早期按位点构造的记录，与打乱组分开。GC 分半每组 1,500 条。 |
 | 表 4、A14、A19 | `conditional.csv`、`beam.csv`、`search.csv` | 首选和候选列表都按隐藏的 48 nt 计。束搜索知道真实槽位布局，过短算失败。宽度 4 和 16 的单拷贝命中是同一条。 |
 | A20–A21 | `allele_calibration.csv`、`allele_detection.csv` | 锚点等位基因计数分组。A20 只重抽校准记录，测试集固定。 |
+| 图 2a、表 A24a | `pretrained_fpr.csv`、`scores.csv` | 每种模型每个划分只计一次预训练基线。`pretrained.csv` 的 `tp` 表示随后会被植入的记录中有多少条超过阈值。 |
+| 表 4a、A13、A24b | `composition.csv`、`anchor_preference.csv`、`conditional.csv` | 给定其余 95 个碱基，分别统计 ALT > REF、平局及 REF > ALT。每行在微调前后比较相同的 50 条记录。 |
+| 第 3.1 节、表 A15 | `within_record.csv`、`rank_order.csv` | 比较同一序列在不同角色下的参考增益。另在各留出折内逐条比较高斯评分与负损失的排名，计入并列。 |
 
 校准阈值从小到大取第 2,971 或 2,998 个分数，对应名义误报率 1% 或 0.1%，严格大于阈值才记为命中。每次对 50 条单拷贝成员和 3,000 条独立于校准集的测试非成员计数。五组 B 运行共用同一批校准和测试非成员，其中三组的成员也相同。每组分别对成员、校准非成员和测试非成员重抽 2,000 次，两种构造共用抽样下标。差值为打乱减定相，单位为百分点。GC 分半按 GC 数量稳定排序，阈值取第 1,486 个分数，随机半组用种子 123。
+
+同序列比较使用模型种子 0 和三个数据划分。对同一条 96 nt 序列，在各角色内先求参考增益的平均值，再用单拷贝均值减去零拷贝均值。31 条中有 29 条上升，差值中位数为 +0.863 bits/nt。其他训练记录和宿主窗口也可随划分改变。在划分 1234 中，单拷贝成员和对照各有 44/50 条仅与参考序列相差一个位点。比较等位基因时提供其余 95 个碱基，精确恢复则要求全部 48 个隐藏碱基正确。
 
 ### 从公开输入在本地重做
 
@@ -60,6 +67,7 @@ python -m paired_audit.run trajectory
 python -m paired_audit.run beam
 python -m paired_audit.run original
 python -m paired_audit.run diagnostics
+python -m paired_audit.diagnostic_counts
 deactivate
 ```
 
@@ -78,6 +86,8 @@ deactivate
 ```
 
 导出前需完成所有阶段，目标目录为空。将 `AUDIT_TABLES` 指向该目录即可用自己的结果绘图。浮点计算与软件版本可能影响分数，分别带与不带 `--data` 运行检查脚本即可比较两组结果。
+
+如果已有完整本地缓存，保留 `GLMEXT_DATA` 和 `AUDIT_WORK` 环境变量，在 BPE 环境中运行 `python -m paired_audit.diagnostic_counts`，再用新的空目录执行上面的导出和检查命令。这条路径读取已保存的分数、记录信息和 22 号染色体参考序列，无需调用模型。脚本只将计数和汇总写入 `$AUDIT_WORK/diagnostics/diagnostic_counts.json`。导出器从配对审计和 NT 汇总中读取微调前的校准计数。只使用公开汇总时，参见[离线复核](#用汇总数据离线复核)。
 
 ## 早期研究
 

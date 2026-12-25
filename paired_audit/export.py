@@ -9,6 +9,11 @@ import argparse
 
 RUNS = [("1234", f"s{i}") for i in range(3)] + [("2345", "s0"), ("3456", "s0")]
 HEADER = {
+    "pretrained_fpr": "model split order n matched_fp shuffled_fp",
+    "anchor_preference": "split seed tier n pre_alt pre_tie pre_ref final_alt final_tie final_ref",
+    "composition": "split tier n one_variant hidden_matches hidden_total",
+    "within_record": "seed n increased tied decreased median_change_bits_nt",
+    "rank_order": "split seed fold n changed",
     "scores": "model split seed epoch score order calibration tp fp",
     "pretrained": "model split seed order tp fp",
     "probe": "split seed epoch bits mcc",
@@ -74,11 +79,27 @@ def aggregate(reader):
         )
         rows[name].append(items)
 
+    diagnostics = reader("diagnostics/diagnostic_counts.json")
+    for tier in ("1", "0"):
+        c = diagnostics["composition"][tier]
+        add("composition", "1234", tier, c["n"], c["one_variant"], c["matches"], 48 * c["n"])
+    w = diagnostics["within"]
+    add("within_record", "s0", w["n"], w["gain_up"], w["ties"],
+        w["n"] - w["gain_up"] - w["ties"], w["median_gain_difference"])
+    # A single pretrained checkpoint per model, with identical inputs across model seeds.
+    baseline = {}
+
+    def pretrained(model, split, matched, shuffled):
+        row = matched, shuffled
+        assert baseline.setdefault((model, split), row) == row
+
     ac = reader("diagnostics/acpanel.json")["conditions"]
     af = reader("diagnostics/af.json")["detection"]
     for s, i in RUNS:
         key = f"strict_{s}_{i}"
         run = reader(f"diagnostics/paired_{s}_{i}.json")
+        base = run["strict"]["base"]["2971"]
+        pretrained("B", s, base["matched"][1], base["crossed"][1])
         for order in ("2971", "2998"):
             b = run["bootstrap"][order]
             add(
@@ -199,11 +220,20 @@ def aggregate(reader):
                 )
                 v = reader(f"runs/variant_{arm}{i[1:]}_{tier}.json")
                 add("conditional", lab, i, tier, *v["anchor"], v["reference"][0], v["reference"][2])
+                if arm == "strict":
+                    pref = diagnostics["preference"][f"{i}_{tier}"]
+                    for phase, col in (("base", 1), ("final", 3)):
+                        assert abs(pref[phase]["mean"] - v["anchor"][col]) < 1e-9
+                    add("anchor_preference", s, i, tier, 50,
+                        *[pref[phase][k] for phase in ("base", "final")
+                          for k in ("higher", "tied", "lower")])
             if i == "s0":
                 u = reader(f"runs/content_{arm}.json")
                 add("sequence", lab, u["auc"], u["null"][0], u["null"][2], u["p_upper"])
         if s == "1234":
             cf = reader("runs/comparison_strict" + i[1:] + ".json")["crossfit"]
+            for fold in range(5):
+                add("rank_order", s, i, fold, 610, diagnostics["rank_changes"][f"{i}_{fold}"])
             for m in ("loss", "gaussian", "gain"):
                 add(
                     "crossfit",
@@ -214,6 +244,8 @@ def aggregate(reader):
                 )
     for s, i in RUNS[:3]:
         n = reader(f"measurements/nt_strict_250m_{i}/result.json")["counts"]
+        b = n["base"]["2971"]
+        pretrained("N", s, b["matched"]["fp"], b["swapped"]["fp"])
         for m in ("loss", "gain", "base"):
             for k in ("2971", "2998"):
                 v = n[m][k]["matched"]
@@ -223,6 +255,8 @@ def aggregate(reader):
                 for mode, cal in [("matched", "matched"), ("swapped", "shuffled")]:
                     val = n[m][k][mode]
                     add("scores", "N", s, i, "50", m, k, cal, val["hits"][0], val["fp"])
+    for (model, split), values in sorted(baseline.items()):
+        add("pretrained_fpr", model, split, 2971, 3000, *values)
     return rows
 
 

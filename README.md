@@ -8,6 +8,8 @@ This repository supports *Beyond Sequence Recovery: Calibrating Membership Priva
 
 At nominal 1% FPR, reference gain flags **23–26 of 50** phased single-copy members in fresh windows at DNABERT-2 epoch 150, up from 0–2 at epoch 15. It flags **48–49 of 50** when each record is shuffled throughout training, calibration and testing. With the phased model and test records held fixed, switching **only calibration** to shuffled nonmembers raises the observed FPR of **negative loss** to 37.9–40.7%. These comparisons answer different questions. The earlier 18–26% result measures rank among candidates.
 
+**Baseline before fine-tuning.** The same change of calibration takes negative-loss FPR from 0.8–1.0% to 38.7–40.5% in pretrained DNABERT-2 and from 0.9% to 22.7% in pretrained NT 250M. The phased test records stay fixed. In the matched DNABERT-2 audit at epoch 80, reference gain flags 8–13 of 50 members and 17–30 of 3,000 nonmembers.
+
 ### Offline reproduction
 
 From the repository root, use Python 3.10+ without optimization. Only drawing needs an extra package.
@@ -18,7 +20,7 @@ python -m pip install "reportlab==5.0.1"
 python -I paired_audit/draw.py
 ```
 
-The check reads 15 aggregate CSV files (407 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
+The check reads 20 aggregate CSV files (435 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
 
 | Long draft | [Aggregate inputs](paired_audit/) | Interpretation |
 | --- | --- | --- |
@@ -27,8 +29,13 @@ The check reads 15 aggregate CSV files (407 rows), recomputes rates, matched dif
 | Table 3, A13, A15–A17 | `ranking.csv`, `conditional.csv`, `crossfit.csv`, `gc.csv`, `sequence.csv` | Original denotes positional records, separate from the shuffled arm. GC halves each contain 1,500 nonmembers. |
 | Table 4, A14, A19 | `conditional.csv`, `beam.csv`, `search.csv` | Top and any-list hits use the hidden 48 nt. Beam search receives true slot geometry. Short first outputs fail. The one single-copy list hit at widths 4 and 16 is the same target. |
 | A20–A21 | `allele_calibration.csv`, `allele_detection.csv` | Singleton versus other rare anchors. A20 varies calibration only, with the test set fixed. |
+| Figure 2a, A24a | `pretrained_fpr.csv`, `scores.csv` | One pretrained baseline per model and split. In `pretrained.csv` the field `tp` counts flags on future members. |
+| Table 4a, A13, A24b | `composition.csv`, `anchor_preference.csv`, `conditional.csv` | With 95 bases supplied, count strict ALT > REF, ties and strict REF > ALT separately. Each row uses the same 50 records before and after fine-tuning. |
+| Section 3.1, A15 | `within_record.csv`, `rank_order.csv` | Compare gains on identical sequences across roles. Separately compare Gaussian and negative-loss ranks within each held-out fold, including ties. |
 
 For each final model the ascending threshold orders 2,971 and 2,998 target 1% and 0.1% FPR. Only strictly higher scores count. TP uses 50 members and FP uses 3,000 test nonmembers disjoint from the 3,000 calibration records. The five B runs share nonmembers. Three reuse the same members. The paired intervals use 2,000 within-run resamples in each of the three strata, paired by index across constructions. Differences are shuffled minus phased in percentage points. The two GC halves use threshold order 1,486 and stable sorting by GC count. Seed 123 gives the random half.
+
+The same-sequence comparison uses model seed 0 and three splits. We average gain within each role for a given 96 nt sequence and subtract its zero-copy mean from its single-copy mean. Gain rises for 29 of 31 sequences (median change +0.863 bits/nt). Other training records and host windows can change between roles. On split 1234, 44 of 50 single-copy members and 44 of 50 controls differ from the reference at just one position. The allele comparison supplies the other 95 bases. Exact recovery instead requires all 48 hidden bases.
 
 ### Local reconstruction with public inputs
 
@@ -60,6 +67,7 @@ python -m paired_audit.run trajectory
 python -m paired_audit.run beam
 python -m paired_audit.run original
 python -m paired_audit.run diagnostics
+python -m paired_audit.diagnostic_counts
 deactivate
 ```
 
@@ -78,6 +86,8 @@ deactivate
 ```
 
 The export command requires all stages and an empty output directory. Set `AUDIT_TABLES` to that directory to draw your own results. Floating-point kernels and software versions can affect trained scores. To compare with the released tables, run the offline check with and without `--data`. The code never downloads a private checkpoint.
+
+For an existing complete set of local caches, keep `GLMEXT_DATA` and `AUDIT_WORK` set. Run `python -m paired_audit.diagnostic_counts` in the BPE environment, then run the export and check commands above with a fresh output directory. This path reads cached scores, record metadata and the chromosome 22 reference. It writes only counts and summaries to `$AUDIT_WORK/diagnostics/diagnostic_counts.json` and needs no model calls. The exporter reads the pretrained calibration counts from the paired and NT summaries. To reuse only the published aggregates, follow [Offline reproduction](#offline-reproduction).
 
 ## Original study
 

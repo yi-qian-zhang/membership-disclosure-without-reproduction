@@ -90,7 +90,9 @@ def start(name, h):
 
 gc = {(r["split"], r["seed"], r["score"], r["calibration"]): int(r["fp"]) for r in rows("gc")}
 assert len(gc) == 40
-c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 284), invariant=1)
+pre = {(r["model"], r["split"]): r for r in rows("pretrained_fpr")}
+assert set(pre) == {(m, s) for m, s, _ in runs}
+c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 309), invariant=1)
 
 
 def header(y, letter, title, key1, key2, colors):
@@ -116,36 +118,55 @@ def axes(y, low, labels, ticks, dashed=False):
             label(mark, low - 10, value, "center")
 
 
-def pair(x, y, a, b, maximum, cols):
+def pair(x, y, a, b, maximum, cols, width=130):
     assert 0 <= min(a, b) <= max(a, b) <= maximum
-    p, q = [x + 130 * v / maximum for v in (a, b)]
+    p, q = [x + width * v / maximum for v in (a, b)]
     line(p, y, q, y, "#8AA2B0", 1)
     dot(p, y, cols[0])
     dot(q, y, cols[1], True)
 
 
 colors = (blue, orange)
-header(273, "a", "Shuffled calibration, negative loss", "Phased", "Shuffled", colors)
-axes(
-    257,
-    147,
-    ("False positive rate (%)", "True positive rate (%)"),
-    [range(0, 51, 10), range(0, 101, 20)],
-)
+header(298, "a", "Negative loss", "Phased", "Shuffled", colors)
+label(2, 270, "Split / seed", s=8.4)
+# Columns 1 and 2 use the same FPR scale. The base model has no fine-tuning members.
+for x, model_label, metric, step in [
+    (68, "Pretrained", "Test FPR (%)", 10),
+    (186, "Fine-tuned", "Test FPR (%)", 10),
+    (298, "Fine-tuned", "Single-copy TPR (%)", 20),
+]:
+    label(x + 45, 282, model_label, "center", bold=True, s=8.4)
+    label(x + 45, 270, metric, "center", s=8.4)
+    for k in range(6):
+        line(x + k * 18, 147, x + k * 18, 263)
+        label(x + k * 18, 137, k * step, "center")
+
+centers = {}
 for i, (model, split, seed) in enumerate(runs):
-    y = 244 - 12.4 * i - (5 if i >= 5 else 0)
+    y = 256 - 14 * i - (5 if i >= 5 else 0)
     if i == 5:
-        line(1, y + 8.7, 397, y + 8.7)
+        line(1, y + 9.5, 397, y + 9.5)
     label(2, y - 2.6, f"{model}  {split}/{seed[1:]}")
+    centers.setdefault((model, split), []).append(y)
     epoch = "150" if model == "B" else "50"
-    z = [
-        scores[model, split, seed, epoch, "loss", "2971", mode] for mode in ("matched", "shuffled")
-    ]
-    pair(72, y, z[0]["fp"], z[1]["fp"], 1500, colors)
-    pair(253, y, z[0]["tp"], z[1]["tp"], 50, colors)
+    z = [scores[model, split, seed, epoch, "loss", "2971", mode]
+         for mode in ("matched", "shuffled")]
+    pair(186, y, z[0]["fp"], z[1]["fp"], 1500, colors, 90)
+    pair(298, y, z[0]["tp"], z[1]["tp"], 50, colors, 90)
+for key, ys in centers.items():
+    r = pre[key]
+    assert int(r["n"]) == 3000 and r["order"] == "2971"
+    y = sum(ys) / len(ys)
+    if len(ys) > 1:
+        # One pretrained evaluation shared by all three fine-tuning seeds.
+        line(55, ys[0], 55, ys[-1], "#647D90", 0.85)
+        for position in ys:
+            line(51, position, 55, position, "#647D90", 0.85)
+        line(55, y, 61, y, "#647D90", 0.85)
+    pair(68, y, int(r["matched_fp"]), int(r["shuffled_fp"]), 1500, colors, 90)
 line(1, 128, 397, 128, "#8AA2B0", 0.55)
 colors = ("#087667", "#7744A3")
-header(113, "b", "GC subsets, phased DNABERT-2", "Lower GC half", "Upper GC half", colors)
+header(113, "b", "GC subsets, fine-tuned DNABERT-2", "Lower GC half", "Upper GC half", colors)
 axes(96, 16, ("Negative loss, FPR (%)", "Reference gain, FPR (%)"), [range(4), range(4)], True)
 for i, (model, split, seed) in enumerate(runs[:5]):
     y = 82 - 15 * i
@@ -153,7 +174,7 @@ for i, (model, split, seed) in enumerate(runs[:5]):
     for x, score in ((72, "loss"), (253, "gain")):
         pair(x, y, gc[split, seed, score, "low"], gc[split, seed, score, "high"], 90, colors)
 c.save()
-c = start("course", 176)
+c = start("course", 196)
 PANELS = [
     ("a", "Single-copy TPR (%)", 0, 60, "%d"),
     ("b", "Test FPR (%)", 0, 1.2, "%g"),
@@ -162,7 +183,7 @@ PANELS = [
 ]
 for j, (letter, title, lo, hi, fmt) in enumerate(PANELS):
     X = 26 + 123 * (j % 2)
-    Y = 112 - 84 * (j // 2)
+    Y = 132 - 84 * (j // 2)
     label(X - 21, Y + 57, letter, bold=True)
     label(X - 10, Y + 57, title)
     c.setDash(2, 2)
@@ -191,4 +212,14 @@ for j, (letter, title, lo, hi, fmt) in enumerate(PANELS):
             line(x - 29, prev, x, mid, blue, 1)
         dot(x, mid, blue)
         prev = mid
+e80 = [(scores[m, s, i, "80", "gain", "2971", "matched"]) for m, s, i in runs if m == "B"]
+assert len(e80) == 5
+def limits(field):
+    v = [p[field] for p in e80]
+    return f"{min(v)}–{max(v)}" if min(v) != max(v) else str(v[0])
+
+line(2, 17, 244, 17)
+label(3, 5, "Epoch 80", bold=True, col=blue, s=7.8)
+label(48, 5, f"{limits('tp')}/50 members", s=7.8)
+label(130, 5, f"{limits('fp')}/3,000 nonmembers", s=7.8)
 c.save()

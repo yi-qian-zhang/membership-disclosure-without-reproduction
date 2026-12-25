@@ -219,4 +219,43 @@ for n, keys, total in [
             assert int(t["n"]) == 50
             assert 0 <= int(t["randomized"]) <= int(t["randomized_any"]) <= 50
             assert 0 <= int(t["weak_n"]) <= 50
-print("PASS: 15 aggregate tables, 407 rows. No raw scores or retraining required.")
+
+pre = keyed("pretrained_fpr", "model split order", 4)
+assert set(pre) == {("B", s, "2971") for s, _ in runs_b} | {("N", "1234", "2971")}
+for (m, s, k), row in pre.items():
+    n, mf, sf = [int(row[z]) for z in ("n", "matched_fp", "shuffled_fp")]
+    assert n == 3000 and 0 <= sf <= n
+    assert {rate(v)[1] for (model, split, _, order), v in base.items()
+            if (model, split, order) == (m, s, k)} == {mf}
+    print("Pretraining FPR %", m, s, round(100 * mf / n, 2), round(100 * sf / n, 2))
+
+pref = keyed("anchor_preference", "split seed tier", 6)
+composition = keyed("composition", "split tier", 2)
+assert set(composition) == {("1234", "0"), ("1234", "1")}
+for (s, tier), row in composition.items():
+    n, one, matches, total = [int(row[z]) for z in ("n", "one_variant", "hidden_matches", "hidden_total")]
+    # Every anchor is the first hidden position and differs from the reference.
+    assert n == 50 and 0 <= one <= n and total == 48 * n
+    assert 47 * one <= matches <= 47 * n
+    print("One variant / n, reference matches per 48", tier, one, n, matches / n)
+    for seed in ("s0", "s1", "s2"):
+        cell = pref[s, seed, tier]
+        assert int(cell["n"]) == n
+        for phase in ("pre", "final"):
+            alt, tie, ref = (int(cell[phase + "_" + name]) for name in ("alt", "tie", "ref"))
+            assert min(alt, tie, ref) >= 0 and alt + tie + ref == n
+            print("ALT > REF, ties, REF > ALT", seed, tier, phase, alt, tie, ref, 100 * alt / n)
+
+w = keyed("within_record", "seed", 1)["s0",]
+n, up, ties, down = (int(w[k]) for k in ("n", "increased", "tied", "decreased"))
+delta = float(w["median_change_bits_nt"])
+assert 0 < n <= 150 and min(up, ties, down) >= 0 and up + ties + down == n and isfinite(delta)
+assert (up <= n / 2 or delta > 0) and (down <= n / 2 or delta < 0)
+print("Same sequence at both doses: up, tied, down, median change (bits/nt)", up, ties, down, delta)
+
+order = keyed("rank_order", "split seed fold", 15)
+for seed in ("s0", "s1", "s2"):
+    diff = [order["1234", seed, str(f)] for f in range(5)]
+    assert all(int(z["n"]) == 610 and 0 <= int(z["changed"]) <= 610 for z in diff)
+    print("Held-out rank changes per fold", seed, [int(z["changed"]) for z in diff])
+print("PASS: 20 aggregate tables, 435 rows. No raw scores or retraining required.")
