@@ -287,4 +287,24 @@ for x in overlap:
                       for w in ("4", "16")]
     assert 0 <= both <= min(a, b) and a + b - both == union <= 50 and 0 <= detected <= union
 print("Single-copy union and detected overlap", [(x["union"], x["detected_in_union"]) for x in overlap])
-print("PASS: 24 aggregate tables, 467 rows. No raw scores or retraining required.")
+# The base release is independently reproducible before the transfer stages.
+if (args.data / "transfer.csv").exists() or (args.data / "population.csv").exists():
+    transfer, pop = rows("transfer"), rows("population")
+    assert len(transfer) == len(pop) == 120
+    idx = {(x["model"],x["seed"],x["epoch"],x["train_test"],x["calibration"],
+            x["score"],x["rank_from_top"]):(int(x["tp"]),int(x["fp"])) for x in transfer}
+    assert len(idx)==120
+    for row in scores:
+        if row["split"]!="1234" or row["calibration"]!="matched":
+            continue
+        k = (row["model"],row["seed"],row["epoch"],"phased","chr22",
+             row["score"],str(3001-int(row["order"])))
+        if k in idx:
+            assert idx[k]==(int(row["tp"]),int(row["fp"]))
+    assert len({(x["seed"],x["score"],x["target"],x["source"]) for x in pop})==120
+    assert all(0<=float(x["other_fp"])<=int(x["n_test"]) and 0<=float(x["same_fp"])<=int(x["n_test"])
+               and 200<=int(x["n_cal"])<=3000 and float(x["q025_pp"])<=float(x["q50_pp"])<=float(x["q975_pp"])
+               for x in pop)
+    print("PASS: 26 aggregate tables, 707 rows including transfer checks.")
+else:
+    print("Base only: 24 tables, 467 rows. Run transfer stages before drawing.")

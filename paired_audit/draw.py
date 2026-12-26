@@ -92,7 +92,8 @@ gc = {(r["split"], r["seed"], r["score"], r["calibration"]): int(r["fp"]) for r 
 assert len(gc) == 40
 pre = {(r["model"], r["split"]): r for r in rows("pretrained_fpr")}
 assert set(pre) == {(m, s) for m, s, _ in runs}
-c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 309), invariant=1)
+c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 437), invariant=1)
+c.translate(0,128)
 
 
 def header(y, letter, title, key1, key2, colors):
@@ -173,6 +174,24 @@ for i, (model, split, seed) in enumerate(runs[:5]):
     label(2, y - 2.6, f"B  {split}/{seed[1:]}")
     for x, score in ((72, "loss"), (253, "gain")):
         pair(x, y, gc[split, seed, score, "low"], gc[split, seed, score, "high"], 90, colors)
+c.translate(0,-128)
+line(0,127,398,127)
+colors = (blue, orange)
+header(113, "c", "Reference gain, split 1234", "Chr22 calibration", "Chr21 calibration", colors)
+axes(96, 16, ("DNABERT-2, FPR (%)", "NT 250M, FPR (%)"), [range(4), range(4)], True)
+transfer = {(r["model"],r["seed"]):int(r["fp"]) for r in rows("transfer")
+            if r["calibration"]=="chr21" and r["score"]=="gain" and r["rank_from_top"]=="30"}
+assert len(transfer)==6
+for i in range(3):
+    y=76-25*i
+    label(2,y-2.6,f"1234 / {i}")
+    for x,m,e in ((72,"B","150"),(253,"N","50")):
+        seed=f"s{i}"
+        a=scores[(m,"1234",seed,e,"gain","2971","matched")]["fp"]
+        b=transfer[m,seed]
+        pair(x,y,a,b,90,colors)
+        label(x+130*a/90-5,y-2.4,a,"right",col=blue,s=7)
+        label(x+130*b/90+5,y-2.4,b,col=orange,s=7)
 c.save()
 c = start("course", 196)
 PANELS = [

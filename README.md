@@ -25,7 +25,7 @@ python -m pip install "reportlab==5.0.1"
 python -I paired_audit/draw.py
 ```
 
-The check reads 24 aggregate CSV files (467 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
+The check reads 26 aggregate CSV files (707 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
 
 | Long draft | [Aggregate inputs](paired_audit/) | Interpretation |
 | --- | --- | --- |
@@ -89,6 +89,30 @@ python -m paired_audit.export --out "$AUDIT_WORK/tables"
 python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
 deactivate
 ```
+
+### Chromosome and population transfer, matched epochs and NT pairing
+
+The previous export produces the base 24 tables. Complete the following stages before redrawing. Keep the environment variables set. Add IGSR `ALL.chr21.GRCh38.phased.vcf.gz`, its GRCh38 `chr21.fa` and the 1000 Genomes Phase 3 `integrated_call_samples_v3.20130502.ALL.panel` under `$GLMEXT_DATA/human`. Use a fresh private workspace for each input version. Keep record metadata, labels, caches and weights private.
+
+```bash
+umask 077
+source .venv-paired/bin/activate
+python -m paired_audit.transfer_chr
+python -m paired_audit.transfer pop
+python -m paired_audit.transfer align
+python -m paired_audit.transfer chrB
+deactivate
+source .venv-nt/bin/activate
+python -m paired_audit.transfer alignN
+python -m paired_audit.transfer chr
+python -m paired_audit.transfer_train
+python -m paired_audit.transfer shuffle
+python -m paired_audit.transfer_export "$AUDIT_WORK/measurements/transfer" "$AUDIT_WORK/tables"
+python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
+deactivate
+```
+
+`transfer.csv` supplies Table 2c, Figure 2c and Table A25. Split 1234 uses seeds 0–2 with the same construction for training and tests. chr22 denotes phased records. chr21 replaces calibration sequences only. Strict exceedance of the 30th/3rd largest calibration score targets 1%/0.1%. TP and FP denominators are 50 and 3,000. The phased NT rows use `scores.csv`. `population.csv` supplies Table A26. Stratify by the selected carrier's superpopulation label, holding target tests fixed over 1,000 equal-size calibration draws per direction. Quantiles describe calibration subsampling only.
 
 The export command requires all stages and an empty output directory. Set `AUDIT_TABLES` to that directory to draw your own results. Floating-point kernels and software versions can affect trained scores. To compare with the released tables, run the offline check with and without `--data`. The code never downloads a private checkpoint.
 

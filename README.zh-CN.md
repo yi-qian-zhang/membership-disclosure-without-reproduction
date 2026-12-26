@@ -25,7 +25,7 @@ python -m pip install "reportlab==5.0.1"
 python -I paired_audit/draw.py
 ```
 
-检查脚本读取 24 份 CSV 共 467 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 2、3 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
+检查脚本读取 26 份 CSV 共 707 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 2、3 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
 
 | 长稿位置 | [汇总输入](paired_audit/) | 口径 |
 | --- | --- | --- |
@@ -89,6 +89,30 @@ python -m paired_audit.export --out "$AUDIT_WORK/tables"
 python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
 deactivate
 ```
+
+### 跨染色体与人群校准、轮次对齐和 NT 配对
+
+上一步导出基础 24 表。完整复现还需以下步骤。在同一终端保留路径变量，在 `$GLMEXT_DATA/human` 放入 IGSR 的 `ALL.chr21.GRCh38.phased.vcf.gz`、对应 GRCh38 的 `chr21.fa`、1000 Genomes Phase 3 的 `integrated_call_samples_v3.20130502.ALL.panel`。请用独立的私有工作目录，不要上传缓存、个体标签、模型或逐条输出。换输入时使用新目录。
+
+```bash
+umask 077
+source .venv-paired/bin/activate
+python -m paired_audit.transfer_chr
+python -m paired_audit.transfer pop
+python -m paired_audit.transfer align
+python -m paired_audit.transfer chrB
+deactivate
+source .venv-nt/bin/activate
+python -m paired_audit.transfer alignN
+python -m paired_audit.transfer chr
+python -m paired_audit.transfer_train
+python -m paired_audit.transfer shuffle
+python -m paired_audit.transfer_export "$AUDIT_WORK/measurements/transfer" "$AUDIT_WORK/tables"
+python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
+deactivate
+```
+
+`transfer.csv` 对应表 2c、图 2c 与表 A25。划分 1234，模型种子 0–2，训练与测试保持同一构造。chr22 指定相，chr21 只替换校准序列。第 30/3 大阈值对应名义 1%/0.1%，严格超过才计入，TP 分母 50，FP 分母 3000。NT 定相训练结果来自 `scores.csv`。`population.csv` 对应表 A26，按选中携带者的超人群标签分层。每个方向等量校准，固定目标组测试，重复 1000 次。分位数只反映校准抽样波动。
 
 导出前需完成所有阶段，目标目录为空。将 `AUDIT_TABLES` 指向该目录即可用自己的结果绘图。浮点计算与软件版本可能影响分数，分别带与不带 `--data` 运行检查脚本即可比较两组结果。
 
