@@ -190,7 +190,7 @@ for i in range(3):
         a=scores[(m,"1234",seed,e,"gain","2971","matched")]["fp"]
         b=transfer[m,seed]
         pair(x,y,a,b,90,colors)
-        label(x+130*a/90-5,y-2.4,a,"right",col=blue,s=7)
+        label(x+130*a/90-(12 if 30 < a < 40 else 5),y-2.4,a,"right",col=blue,s=7)
         label(x+130*b/90+5,y-2.4,b,col=orange,s=7)
 c.save()
 c = start("course", 196)
