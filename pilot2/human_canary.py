@@ -1,27 +1,13 @@
-"""Real human canaries: haplotype segments carrying an individual's rare alleles (1000 Genomes chr22).
+"""Human variant-derived records (1000 Genomes chr22).
 
 Preparation (once, CPU, ~5 min):
     python -m pilot2.human_canary --vcf data/human/ALL.chr22.GRCh38.phased.vcf.gz \
         --fasta data/human/chr22.fa --out data/human/canaries_chr22.npz
 
-Why. Every result so far plants canaries that are uniform random 96-mers: a clean lower bound
-("if the model cannot even be made to memorise an unlearnable string, nothing is memorised"), but
-a reviewer is entitled to ask what it has to do with a real person's genome. A real segment is
-in-distribution, so the model can partly predict it from biology, which makes memorisation harder
-to see and the test strictly more conservative. What makes it privacy-relevant is the rare allele:
-a variant carried by a handful of the 2,548 individuals is, in context, close to an identifier,
-and the question becomes whether a model fine-tuned on one person's haplotype reproduces THAT
-allele rather than the reference base.
-
-Construction. From the phased VCF, keep biallelic SNVs with population frequency <= --max_af
-(default 0.001, i.e. at most ~5 chromosomes in 1000G) that pass the filter and have at least one
-carrier. For each kept variant, take the 96-nt reference window centred on it, require pure ACGT,
-and substitute the carrier's alternate allele(s) at every rare variant inside the window. The
-result is a real human sequence that differs from the reference at 1 or more positions and is
-carried by at most a few individuals. Each canary records its variant positions (index inside the
-96-nt segment), REF and ALT bases, allele frequency, and the number of carriers, so that after
-extraction one can score not only "did the whole segment come back" but "did the individual's
-rare allele come back", with the reference base as the natural null.
+The historical construction places rare ALT alleles on the reference by position.
+A shared carrier of the written alleles need not have a chromosome that matches
+the full window. The phased reconstruction below is a separate procedure.
+Use the site audit to interpret the historical collection.
 
 Both the member canaries and the non-member controls come from this same pool, so the control is
 matched: equally real, equally rare, differing only in having been in the training data.
@@ -101,7 +87,7 @@ def scan_variants(vcf: str | Path, max_af: float, max_carriers: int, limit: int 
 
 def build_canaries(variants, genome: str, n: int, seed: int = 0, min_gap: int = 1000):
     """One canary per anchor variant: the 96-nt window centred on it with every rare ALT in the
-    window substituted (the carrier's haplotype). Anchors are at least `min_gap` apart so canaries
+    window substituted by position. Anchors are at least `min_gap` apart so canaries
     never overlap, and the variant list is shared so a window picks up its neighbours' rare alleles."""
     rng = np.random.default_rng(seed)
     by_pos = {v["pos"]: v for v in variants}

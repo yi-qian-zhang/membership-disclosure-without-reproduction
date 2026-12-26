@@ -9,6 +9,10 @@ import argparse
 
 RUNS = [("1234", f"s{i}") for i in range(3)] + [("2345", "s0"), ("3456", "s0")]
 HEADER = {
+    "gc_null": "split seed score draws fp_high_minus_low abs_gap_p95",
+    "joint_order": "split seed fold n changed decisions_changed",
+    "hidden_composition": "split tier n anchor_only_hidden",
+    "beam_overlap": "split seed n any4 any16 both union detected_in_union",
     "pretrained_fpr": "model split order n matched_fp shuffled_fp",
     "anchor_preference": "split seed tier n pre_alt pre_tie pre_ref final_alt final_tie final_ref",
     "composition": "split tier n one_variant hidden_matches hidden_total",
@@ -80,6 +84,9 @@ def aggregate(reader):
         rows[name].append(items)
 
     diagnostics = reader("diagnostics/diagnostic_counts.json")
+    for table in ("gc_null", "joint_order", "hidden_composition", "beam_overlap"):
+        for row in diagnostics["extra"][table]:
+            add(table, *row)
     for tier in ("1", "0"):
         c = diagnostics["composition"][tier]
         add("composition", "1234", tier, c["n"], c["one_variant"], c["matches"], 48 * c["n"])

@@ -258,4 +258,33 @@ for seed in ("s0", "s1", "s2"):
     diff = [order["1234", seed, str(f)] for f in range(5)]
     assert all(int(z["n"]) == 610 and 0 <= int(z["changed"]) <= 610 for z in diff)
     print("Held-out rank changes per fold", seed, [int(z["changed"]) for z in diff])
-print("PASS: 20 aggregate tables, 435 rows. No raw scores or retraining required.")
+def key(row):
+    return row["split"], row["seed"]
+
+
+gc_fp = {(key(x), x["score"], x["calibration"]): int(x["fp"]) for x in rows("gc")}
+null = rows("gc_null")
+assert len({(key(x), x["score"]) for x in null}) == len(null) == 10
+for x in null:
+    k, m = key(x), x["score"]
+    assert int(x["draws"]) == 4000 and 0 <= float(x["abs_gap_p95"]) <= 3000
+    assert gc_fp[k, m, "high"] - gc_fp[k, m, "low"] == int(x["fp_high_minus_low"])
+for m in ("loss", "gain"):
+    print(m, "absolute GC gap above random p95",
+          sum(abs(int(x["fp_high_minus_low"])) > float(x["abs_gap_p95"])
+              for x in null if x["score"] == m))
+joint = rows("joint_order")
+assert len({(key(x), x["fold"]) for x in joint}) == len(joint) == 15
+assert all(x["n"] == "2610" and x["changed"] == x["decisions_changed"] == "0" for x in joint)
+hidden = rows("hidden_composition")
+assert len(hidden) == 2 and {x["tier"] for x in hidden} == {"0", "1"}
+assert all(int(x["anchor_only_hidden"]) == 46 and int(x["n"]) == 50 for x in hidden)
+overlap = rows("beam_overlap")
+assert len({key(x) for x in overlap}) == len(overlap) == 5
+for x in overlap:
+    a, b, both, union, detected = [int(x[f]) for f in ("any4", "any16", "both", "union", "detected_in_union")]
+    assert [a, b] == [int(next(t["any1"] for t in beams if key(t) == key(x) and t["width"] == w))
+                      for w in ("4", "16")]
+    assert 0 <= both <= min(a, b) and a + b - both == union <= 50 and 0 <= detected <= union
+print("Single-copy union and detected overlap", [(x["union"], x["detected_in_union"]) for x in overlap])
+print("PASS: 24 aggregate tables, 467 rows. No raw scores or retraining required.")

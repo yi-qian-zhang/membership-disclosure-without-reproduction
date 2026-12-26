@@ -22,6 +22,9 @@ def summarize(layout, data_root):
     # First average within sequence and dose, then take one difference per sequence.
     by_dose = defaultdict(lambda: defaultdict(list))
     margins, composition, ranks = {}, {}, {}
+    extra = dict(gc_null=[], joint_order=[], hidden_composition=[], beam_overlap=[])
+    rng = np.random.default_rng(20261224)
+    cal = np.arange(200, 3200)
     prior = None
     for split, seed in layout.PAIRS:
         p = layout.folder("strict", split, seed)
@@ -36,6 +39,27 @@ def summarize(layout, data_root):
                 dose = int(z["tiers"][j])
                 if dose in (0, 1):
                     by_dose[seq][dose].append(float(gain[j]))
+        # Replay the original random-half baseline in its fixed run and score order.
+        gc = np.isin(z["seqs"][cal], [2, 3]).sum(1)
+        ordered = cal[np.argsort(gc, kind="stable")]
+        for name, scores in (("gain", gain), ("loss", -loss)):
+            test = np.sort(scores[3200:6200])
+
+            def gap(ids):
+                thresholds = np.partition(scores[ids].reshape(2, 1500), 1485, axis=1)[:, 1485]
+                low, high = len(test) - np.searchsorted(test, thresholds, side="right")
+                return int(high - low)
+
+            null = [abs(gap(rng.permutation(cal))) for _ in range(4000)]
+            extra["gc_null"].append([split, f"s{seed}", name, len(null), gap(ordered),
+                                     float(np.percentile(null, 95))])
+        root = layout.W / layout.key("strict", split, seed) / "beam"
+        hits = [{j for j in range(50) if min(layout.read(root / f"w{w}_{j:03d}.json")["errors"]) == 0}
+                for w in (4, 16)]
+        union = hits[0] | hits[1]
+        flags = set(np.flatnonzero(gain[:50] > np.sort(gain[cal])[-30]))
+        extra["beam_overlap"].append([split, f"s{seed}", 50, len(hits[0]), len(hits[1]),
+                                      len(hits[0] & hits[1]), len(union), len(flags & union)])
         if split != 1234:
             continue
         if prior is not None:
@@ -45,7 +69,7 @@ def summarize(layout, data_root):
             indices = range(start, start + 50)
             assert all(z["tiers"][j] == tier for j in indices)
             if seed == 0:
-                one, matches = 0, 0
+                one, matches, hidden = 0, 0, 0
                 for j in indices:
                     seq = seqs[j]
                     rec = by_seq[seq]
@@ -55,7 +79,9 @@ def summarize(layout, data_root):
                     diff = {k for k, (x, y) in enumerate(zip(seq, ref)) if x != y}
                     assert 48 in diff and diff == {v["index"] for v in rec["variants"]}
                     one += len(diff) == 1
+                    hidden += sum(k >= 48 for k in diff) == 1
                     matches += sum(x == y for x, y in zip(seq[48:], ref[48:]))
+                extra["hidden_composition"].append([split, tier, 50, hidden])
                 composition[str(tier)] = dict(n=len(indices), one_variant=one, matches=matches)
             cells = {}
             for phase in ("base", "final"):
@@ -80,13 +106,23 @@ def summarize(layout, data_root):
             llr = norm.logpdf(x, train.mean(), train.std()) - norm.logpdf(x, aux.mean(), aux.std())
             assert len(x) == 610 and np.isfinite(llr).all()
             ranks[f"s{seed}_{fold}"] = int(np.count_nonzero(rankdata(-x) != rankdata(llr)))
+            joint = loss[np.r_[ids, np.arange(1200, 3200)]]
+            ratio = norm.logpdf(joint, train.mean(), train.std()) - norm.logpdf(joint, aux.mean(), aux.std())
+            assert len(joint) == 2610 and np.isfinite(ratio).all()
+            changed = np.count_nonzero(rankdata(-joint) != rankdata(ratio))
+
+            def flags_at_one(v):
+                return v[:610] > np.sort(v[610:])[-20]
+
+            flips = np.count_nonzero(flags_at_one(-joint) != flags_at_one(ratio))
+            extra["joint_order"].append([split, f"s{seed}", fold, 2610, int(changed), int(flips)])
     delta = np.asarray([
         np.mean(v[1]) - np.mean(v[0]) for v in by_dose.values() if 0 in v and 1 in v
     ])
     assert len(delta) > 0 and np.isfinite(delta).all()
     within = dict(n=len(delta), gain_up=int((delta > 0).sum()), ties=int((delta == 0).sum()),
                   median_gain_difference=float(np.median(delta)))
-    return dict(preference=margins, composition=composition, within=within, rank_changes=ranks)
+    return dict(extra=extra, preference=margins, composition=composition, within=within, rank_changes=ranks)
 
 
 if __name__ == "__main__":

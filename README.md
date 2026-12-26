@@ -6,9 +6,14 @@ This repository supports *Beyond Sequence Recovery: Calibrating Membership Priva
 
 ## Paired audit
 
-At nominal 1% FPR, reference gain flags **23–26 of 50** phased single-copy members in fresh windows at DNABERT-2 epoch 150, up from 0–2 at epoch 15. It flags **48–49 of 50** when each record is shuffled throughout training, calibration and testing. With the phased model and test records held fixed, switching **only calibration** to shuffled nonmembers raises the observed FPR of **negative loss** to 37.9–40.7%. These comparisons answer different questions. The earlier 18–26% result measures rank among candidates.
+At nominal 1% FPR, reference gain flags **23–26 of 50** phased single-copy members in fresh windows at DNABERT-2 epoch 150, up from 0–2 at epoch 15. It flags **48–49 of 50** when each record is shuffled once and that permutation is reused throughout the audit. With the phased model and test records held fixed, switching **only calibration** to shuffled nonmembers raises the observed FPR of **negative loss** to 37.9–40.7%. These comparisons answer different questions. The earlier 18–26% result measures rank among candidates.
 
 **Baseline before fine-tuning.** The same change of calibration takes negative-loss FPR from 0.8–1.0% to 38.7–40.5% in pretrained DNABERT-2 and from 0.9% to 22.7% in pretrained NT 250M. The phased test records stay fixed. In the matched DNABERT-2 audit at epoch 80, reference gain flags 8–13 of 50 members and 17–30 of 3,000 nonmembers.
+
+### Additional checks on fixed scores
+
+At nominal 1% FPR, `gc_null.csv` compares high minus low GC false positives against the 95th percentile of the absolute difference for 4,000 random complementary splits of the same 3,000 calibration negatives (1,500 per half, seed 20261224). The absolute gap exceeds this reference in five of five runs for negative loss and two for gain. The runs share negatives. The comparison cannot isolate a causal effect of GC.
+`joint_order.csv` checks ranks including 2,000 calibration negatives per fold. `beam_overlap.csv` counts distinct single-copy hits across widths 4 and 16. `hidden_composition.csv` counts records differing from reference solely at the anchor within the hidden 48 bases. Recomputing these summaries requires the local score, beam and sequence caches. The offline check verifies the published counts and contrasts.
 
 ### Offline reproduction
 
@@ -20,7 +25,7 @@ python -m pip install "reportlab==5.0.1"
 python -I paired_audit/draw.py
 ```
 
-The check reads 20 aggregate CSV files (435 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
+The check reads 24 aggregate CSV files (467 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
 
 | Long draft | [Aggregate inputs](paired_audit/) | Interpretation |
 | --- | --- | --- |
@@ -231,8 +236,8 @@ python -m pilot2.canary_census --npz "$GLMEXT_DATA/human/canaries_chr22.npz" \
 
 Do not add `--phased` when reproducing the reported record set. The historical builder
 does not guarantee a phased haplotype: of 400 windows, the audit classifies 145 as
-chromosome-compatible at the audited sites, 20 as within-person genotype composites
-and 235 as unobserved composites. Compatibility at audited sites does not establish
+chromosome-compatible at the audited sites, 20 with a carrier of all written ALTs but no
+matching chromosome and 235 without a shared carrier of those ALTs. Compatibility at audited sites does not establish
 full-sequence haplotype authenticity, because non-SNV sites can remain unresolved.
 The rare-carrier criterion applies to the anchor variant, not automatically to the window.
 

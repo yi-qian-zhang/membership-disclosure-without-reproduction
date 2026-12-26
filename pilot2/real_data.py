@@ -99,7 +99,7 @@ def build_real_dataset(fasta: str | Path, n_train: int = 15000, n_val: int = 500
     """offset_mode as in pilot2.data.build_dataset: 'fixed' = every copy at PROBE_OFFSET, 'random' = per-copy offset."""
     assert offset_mode in ("fixed", "random"), offset_mode
     rng = np.random.default_rng(data_seed)
-    if canary_npz:            # real human haplotype segments instead of iid uniform 96-mers
+    if canary_npz:            # variant-derived records in place of uniform 96-mers
         from .human_canary import load_canaries
         pool_seqs, _ = load_canaries(canary_npz)
         need = probes_per_tier * len(tiers) + n_nonmember
