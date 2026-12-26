@@ -25,7 +25,7 @@ python -m pip install "reportlab==5.0.1"
 python -I paired_audit/draw.py
 ```
 
-检查脚本读取 26 份 CSV 共 707 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 2、3 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
+检查脚本读取 27 份 CSV 共 716 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 2、3 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
 
 | 长稿位置 | [汇总输入](paired_audit/) | 口径 |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ python -m pip install "numpy==1.24.3" "torch==2.1.1" "transformers==4.44.2" \
 python -m paired_audit.verify_inputs nt
 python -m paired_audit.run nt
 python -m paired_audit.export --out "$AUDIT_WORK/tables"
-python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
+python -I paired_audit/check.py --base-only --data "$AUDIT_WORK/tables"
 deactivate
 ```
 
@@ -97,6 +97,7 @@ deactivate
 ```bash
 umask 077
 source .venv-paired/bin/activate
+python -m paired_audit.verify_inputs transfer
 python -m paired_audit.transfer_chr
 python -m paired_audit.transfer pop
 python -m paired_audit.transfer align
@@ -107,10 +108,13 @@ python -m paired_audit.transfer alignN
 python -m paired_audit.transfer chr
 python -m paired_audit.transfer_train
 python -m paired_audit.transfer shuffle
+python -m paired_audit.paired_limits
 python -m paired_audit.transfer_export "$AUDIT_WORK/measurements/transfer" "$AUDIT_WORK/tables"
 python -I paired_audit/check.py --data "$AUDIT_WORK/tables"
 deactivate
 ```
+
+新增校验覆盖 chr21 FASTA、VCF 和第三阶段分组文件。更换输入、权重或评分代码后使用新的私有工作区，不复用标识不匹配的迁移缓存。完成评分后再计算区间。`paired_limits.csv` 给出划分 1234、名义 1% 下参考增益的配对差值（百分点）。FP 为 chr21 减 chr22 校准，分别重抽校准位置和测试负例。TP 为 NT 两种匹配构造下打乱减定相，分别重抽校准和成员。每对共享索引，2000 次重拟阈值。百分位区间以固定权重为条件，未校正基因组聚类。离线校验计数及差值，重算端点需要私有评分。
 
 `transfer.csv` 对应表 2c、图 2c 与表 A25。划分 1234，模型种子 0–2，训练与测试保持同一构造。chr22 指定相，chr21 只替换校准序列。第 30/3 大阈值对应名义 1%/0.1%，严格超过才计入，TP 分母 50，FP 分母 3000。NT 定相训练结果来自 `scores.csv`。`population.csv` 对应表 A26，按选中携带者的超人群标签分层。每个方向等量校准，固定目标组测试，重复 1000 次。分位数只反映校准抽样波动。
 

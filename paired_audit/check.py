@@ -8,6 +8,7 @@ from statistics import median
 
 ap = argparse.ArgumentParser(description=__doc__)
 ap.add_argument("--data", type=Path, default=Path(__file__).resolve().parent)
+ap.add_argument("--base-only", action="store_true")
 args = ap.parse_args()
 if not __debug__:
     ap.error("Use Python without -O.")
@@ -288,23 +289,50 @@ for x in overlap:
     assert 0 <= both <= min(a, b) and a + b - both == union <= 50 and 0 <= detected <= union
 print("Single-copy union and detected overlap", [(x["union"], x["detected_in_union"]) for x in overlap])
 # The base release is independently reproducible before the transfer stages.
-if (args.data / "transfer.csv").exists() or (args.data / "population.csv").exists():
+if not args.base_only:
     transfer, pop = rows("transfer"), rows("population")
     assert len(transfer) == len(pop) == 120
     idx = {(x["model"],x["seed"],x["epoch"],x["train_test"],x["calibration"],
             x["score"],x["rank_from_top"]):(int(x["tp"]),int(x["fp"])) for x in transfer}
-    assert len(idx)==120
+    seeds = ("s0","s1","s2")
+    conditions = [(m,e,"phased","chr22") for m in "BN" for e in ("15","30","50")]
+    conditions += [("B","150","phased","chr21"),("N","50","phased","chr21"),
+                   ("N","50","shuffled","chr22"),("N","50","shuffled","shuffled")]
+    assert set(idx)=={(m,s,e,t,c,l,k) for m,e,t,c in conditions for s in seeds
+                      for l in ("gain","loss") for k in ("30","3")}
+    for key_, pair in idx.items():
+        assert 0<=pair[0]<=50 and 0<=pair[1]<=3000
+        if key_[-1]=="3":
+            assert all(a<=b for a,b in zip(pair,idx[key_[:-1]+("30",)]))
+    overlap=0
     for row in scores:
         if row["split"]!="1234" or row["calibration"]!="matched":
             continue
         k = (row["model"],row["seed"],row["epoch"],"phased","chr22",
              row["score"],str(3001-int(row["order"])))
-        if k in idx:
+        if row["epoch"] in ("15","30","50"):
+            overlap+=1
             assert idx[k]==(int(row["tp"]),int(row["fp"]))
-    assert len({(x["seed"],x["score"],x["target"],x["source"]) for x in pop})==120
+    assert overlap==36
+    groups=("AFR","AMR","EAS","EUR","SAS")
+    assert {(x["seed"],x["score"],x["target"],x["source"]) for x in pop}=={
+        (s,l,a,b) for s in seeds for l in ("gain","loss") for a in groups for b in groups if a!=b}
+    limits=rows("paired_limits")
+    assert len(limits)==9 and {(q["model"],q["seed"],q["endpoint"]) for q in limits}=={
+        (m,s,t) for m,t in [("B","fp"),("N","fp"),("N","tp")] for s in seeds}
+    for q in limits:
+        m,s=q["model"],q["seed"]
+        e="150" if m=="B" else "50"
+        fp=q["endpoint"]=="fp"
+        t,c=("phased","chr21") if fp else ("shuffled","shuffled")
+        a=counts[m,"1234",s,e,"gain","2971","matched"][int(fp)]
+        b=idx[m,s,e,t,c,"gain","30"][int(fp)]
+        assert (a,b)==(int(q["baseline"]),int(q["alternative"]))
+        assert abs(float(q["delta_pp"])-(b-a)*100/(3000 if fp else 50))<0.000051
+        assert -100<=float(q["lo_pp"])<=float(q["hi_pp"])<=100
     assert all(0<=float(x["other_fp"])<=int(x["n_test"]) and 0<=float(x["same_fp"])<=int(x["n_test"])
                and 200<=int(x["n_cal"])<=3000 and float(x["q025_pp"])<=float(x["q50_pp"])<=float(x["q975_pp"])
                for x in pop)
-    print("PASS: 26 aggregate tables, 707 rows including transfer checks.")
+    print("PASS: 27 aggregate tables, 716 rows including transfer checks.")
 else:
     print("Base only: 24 tables, 467 rows. Run transfer stages before drawing.")

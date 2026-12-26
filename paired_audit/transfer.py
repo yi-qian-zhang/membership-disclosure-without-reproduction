@@ -1,5 +1,5 @@
 """Fixed split, shared fresh windows. Only aggregate reports leave this directory."""
-import os,sys
+import os,sys,hashlib
 from pathlib import Path
 import numpy as np
 import torch
@@ -24,14 +24,32 @@ def stats(pre,post,cp=None,cf=None):
     return dict(loss=measure(-post,-cf),gain=measure(pre-post,cp-cf))
 
 def cached(d):
-    return np.concatenate([read(d/f'matched_{j}.json') for j in range(0,6200,320)])
+    a=np.concatenate([read(d/f'matched_{j}.json') for j in range(0,6200,320)])
+    if a.shape!=(6200,) or not np.isfinite(a).all():
+        raise ValueError("Invalid baseline scores")
+    return a
 
-def nt_score(model,voc,w,path):
-    if not path.exists():
+def identity(w, weights, batch):
+    payload = w.astype("u1").tobytes() + o[:len(w)].astype("<i8").tobytes()
+    return dict(weights=weights, panel=hashlib.sha256(payload).hexdigest(),
+                rows=len(w), batch=batch, code=sha(Path(__file__)),
+                scorer=sha(Path(__file__).with_name("nt_eval.py" if batch==320 else "evaluation.py")))
+
+def nt_score(model,voc,w,path,weights):
+    meta=path.with_suffix(".identity.json")
+    expected=identity(w,weights,320)
+    if path.exists():
+        if not meta.exists() or read(meta)!=expected:
+            raise ValueError("Stale NT cache. Use a fresh private workspace.")
+    else:
         a=np.concatenate([pll(model,voc,w[j:j+320],o[j:j+320]) for j in range(0,len(w),320)])
         assert len(a)==len(w) and np.isfinite(a).all()
+        save(meta,expected)
         save(path,a.tolist())
-    return np.array(read(path))
+    a=np.asarray(read(path))
+    if a.shape!=(len(w),) or not np.isfinite(a).all():
+        raise ValueError("Invalid NT scores")
+    return a
 
 def pop():
     import json
@@ -76,7 +94,7 @@ def run(mode,seeds):
             for e in (15,30,50):
                 if e==50:
                     h=load_checked(model,run_dir(p(i)),e)
-                    post=cache_losses(model,voc,z['windows'],o,'cuda:0',X/f'b50_{i}',dict(weights=h))
+                    post=cache_losses(model,voc,z['windows'],o,'cuda:0',X/f'b50_{i}',identity(z["windows"],h,16))
                 else:post=batches(post_dir(S,i,e))
                 save(X/f'report_B{i}_{e}.json',stats(pre,post))
         return
@@ -88,12 +106,18 @@ def run(mode,seeds):
     if mode=='chrB':
         model,voc=bpe.load_model('cuda:0',False)
         model.eval()
-        def evaluate(label):
-            return cache_losses(model,voc,w[:3200],o,'cuda:0',X/label,dict(pool=sha(X/'chr21.npy')))[200:]
-        cp=evaluate('bchr_pre')
+        def evaluate(label,h):
+            folder_path=X/label
+            if folder_path.exists() and any(folder_path.glob("batch_*.json")) and not (folder_path/"identity.json").exists():
+                raise ValueError("Missing BPE cache identity")
+            values=cache_losses(model,voc,w[:3200],o,'cuda:0',folder_path,identity(w[:3200],h,16))
+            if np.shape(values)!=(3200,) or not np.isfinite(values).all():
+                raise ValueError("Invalid BPE scores")
+            return values[200:]
+        cp=evaluate('bchr_pre',sha(Path(bpe.MODEL_DIR)/'pytorch_model.bin'))
         for i in seeds:
-            load_checked(model,run_dir(p(i)),150)
-            save(X/f'report_chrB{i}.json',stats(score(p(i),'pretrained'),score(p(i),'finetuned'),cp,evaluate(f'bchr{i}')))
+            h=load_checked(model,run_dir(p(i)),150)
+            save(X/f'report_chrB{i}.json',stats(score(p(i),'pretrained'),score(p(i),'finetuned'),cp,evaluate(f'bchr{i}',h)))
         return
     from .nt_eval import nt, pll as score_fn
     global pll
@@ -101,14 +125,16 @@ def run(mode,seeds):
     model,_=nt.load('250m',False,'cuda:0')
     voc=nt.NTVocab(Path(nt.ROOT)/nt.SIZES['250m']).to('cuda:0')
     model.eval()
+    root=Path(nt.ROOT)/nt.SIZES['250m']
+    base_id=[sha(root/file) for file in ('pytorch_model.bin','vocab.txt','config.json')]+[sha(Path(nt.__file__))]
     base=cached(W/'base_strict_250m')
     if mode=='shuffle':
         alt=data(folder('shuffle',S,0))
         assert all(np.array_equal(alt[k],z[k]) for k in ('offsets','hosts','tiers'))
         w=alt['windows']
-        pre=nt_score(model,voc,w,X/'nt_pre_shuffle.json')
+        pre=nt_score(model,voc,w,X/'nt_pre_shuffle.json',base_id)
     if mode=='chr':
-        pre=nt_score(model,voc,w[:3200],X/'nt_pre_chr.json')[200:]
+        pre=nt_score(model,voc,w[:3200],X/'nt_pre_chr.json',base_id)[200:]
     for i in seeds:
         d=W/f'nt_strict_250m_s{i}'
         if mode=='shuffle':
@@ -116,17 +142,18 @@ def run(mode,seeds):
             assert np.array_equal(w,data(folder('shuffle',S,i))['windows'])
         for e in ((15,30,50) if mode=='alignN' else (50,)):
             ck=d/('final.pt' if e==50 else f'ckpt_ep{e}.pt')
+            model_id=base_id+[sha(ck)]
             if e==50:assert read(d/'train_done.json')['weights_sha256']==sha(ck)
             model.hf.load_state_dict(torch.load(ck,map_location='cpu'))
             model.eval()
             if mode=='alignN':
-                post=cached(d) if e==50 else nt_score(model,voc,z['windows'],X/f'nt{i}_{e}.json')
+                post=cached(d) if e==50 else nt_score(model,voc,z['windows'],X/f'nt{i}_{e}.json',model_id)
                 save(X/f'report_N{i}_{e}.json',stats(base,post))
             elif mode=='shuffle':
-                post=nt_score(model,voc,w,X/f'nt{i}_shuffle.json')
-                save(X/f'report_shuffle{i}.json',dict(matched=stats(pre,post),cross=stats(pre,post,base[200:3200],nt_score(model,voc,z['windows'][:3200],X/f'nt{i}_cross.json')[200:])))
+                post=nt_score(model,voc,w,X/f'nt{i}_shuffle.json',model_id)
+                save(X/f'report_shuffle{i}.json',dict(matched=stats(pre,post),cross=stats(pre,post,base[200:3200],nt_score(model,voc,z['windows'][:3200],X/f'nt{i}_cross.json',model_id)[200:])))
             else:
-                cf=nt_score(model,voc,w[:3200],X/f'nt{i}_chr.json')[200:]
+                cf=nt_score(model,voc,w[:3200],X/f'nt{i}_chr.json',model_id)[200:]
                 save(X/f'report_chrN{i}.json',stats(base,cached(d),pre,cf))
     print('DONE',mode,seeds)
 

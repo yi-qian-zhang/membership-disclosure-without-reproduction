@@ -92,8 +92,8 @@ gc = {(r["split"], r["seed"], r["score"], r["calibration"]): int(r["fp"]) for r 
 assert len(gc) == 40
 pre = {(r["model"], r["split"]): r for r in rows("pretrained_fpr")}
 assert set(pre) == {(m, s) for m, s, _ in runs}
-c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 437), invariant=1)
-c.translate(0,128)
+c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 546), invariant=1)
+c.translate(0,237)
 
 
 def header(y, letter, title, key1, key2, colors):
@@ -192,6 +192,28 @@ for i in range(3):
         pair(x,y,a,b,90,colors)
         label(x+130*a/90-(12 if 30 < a < 40 else 5),y-2.4,a,"right",col=blue,s=7)
         label(x+130*b/90+5,y-2.4,b,col=orange,s=7)
+c.translate(0,-109)
+line(0,108,398,108)
+label(2,94,"d",bold=True,s=10)
+label(15,94,"Change in reference-gain FPR (Chr21 minus Chr22, percentage points)",bold=True,s=9)
+label(2,79,"Split / seed",s=8.4)
+limits = {(r["model"],r["seed"]): r for r in rows("paired_limits") if r["endpoint"]=="fp"}
+for x,m,title in [(72,"B","DNABERT-2"),(253,"N","NT 250M")]:
+    label(x+65,79,title,"center",s=8.4)
+    for t in (-1,0,1,2):
+        mark=x+(t+1)*39
+        line(mark,15,mark,73,ink if t==0 else gray,0.8)
+        label(mark,4,t,"center")
+    for i in range(3):
+        y=64-20*i
+        if m=="B":
+            label(2,y-2.6,f"1234 / {i}")
+        row=limits[m,f"s{i}"]
+        a,b,p=[x+(1+float(row[k]))*39 for k in ("lo_pp","hi_pp","delta_pp")]
+        line(a,y,b,y,blue,1.2)
+        for u in (a,b):
+            line(u,y-3,u,y+3,blue,1.1)
+        dot(p,y,ink)
 c.save()
 c = start("course", 196)
 PANELS = [
