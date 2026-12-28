@@ -17,8 +17,9 @@ def main():
         allowed.add("NT_ROOT")
     errors = 0
     manifest = Path(__file__).with_name("inputs.sha256").read_text().splitlines()
-    if args.scope == "extensions":
-        manifest = Path(__file__).with_name("extension_inputs.sha256").read_text().splitlines()
+    if args.scope in ("extensions", "all"):
+        extra_files = Path(__file__).with_name("extension_inputs.sha256").read_text().splitlines()
+        manifest = extra_files if args.scope == "extensions" else manifest + extra_files
     for line in manifest:
         expected, name = line.split()
         env, rel = name.split("/", 1)

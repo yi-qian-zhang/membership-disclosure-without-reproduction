@@ -128,10 +128,42 @@ def check():
         diffs = [2*(int(rep[k,m,i,"50","shuffle","shuffle"]["gain_tp"]) -
                     int(rep[k,m,i,"50","phased","phased"]["gain_tp"])) for k in ("19","21") for i in "012"]
         print(m, "epoch 50 paired differences (pp)", diffs)
-    print("PASS: 8 extension tables, 278 rows")
-    return groups, trajectory, errors
+    losses = index("insertion_loss", "chr train_test seed epoch", 48)
+    epochs = ("15", "50", "80", "150")
+    cost = {e: [] for e in epochs}
+    for k in ("19","21","22"):
+        for arm in (("natural",) if k == "22" else ("phased","shuffle")):
+            for i in "012":
+                L = {e: float((nat[i,e] if k == "22" else losses[k,arm,i,e])["bits"]) for e in epochs}
+                assert all(0 < v < float("inf") for v in L.values())
+                excess = {e: 100*(v/min(L.values()) - 1) for e,v in L.items()}
+                if k != "22":
+                    for e in epochs:
+                        cost[e].append(excess[e])
+                print(k, arm, i, "epoch 50 excess (%)", round(excess["50"], 4),
+                      "latest epochs within 5%, 10%", [max(int(e) for e in epochs if excess[e] <= b)
+                                                       for b in (5, 10)])
+    contrast, preference = {}, {}
+    for e in epochs:
+        tp, fp = [[[int(rep[k,"B",i,e,a,a]["gain_"+field]) for k in ("19","21") for i in "012"]
+                    for a in ("phased","shuffle")] for field in ("tp","fp")]
+        delta = [2*(y-x) for x,y in zip(*tp)]
+        contrast[e] = [cost[e], *tp, delta]
+        print("Epoch",e,"excess loss range (%)",min(cost[e]),max(cost[e]),"TP",tp,
+              "TPR change (pp)",delta,"FP change",[y-x for x,y in zip(*fp)])
+        cells = [ref[i,e] for i in "012"]
+        for row in cells:
+            up, down, tie, inc, alt, base = (int(row[f]) for f in
+                ("to_alt","to_ref","tied","increased","alt_when_alt","alt_when_ref"))
+            assert min(up,down,tie) >= 0 and up+down+tie <= 50
+            assert up <= min(inc,alt,50-base) and down <= min(50-inc,base,50-alt)
+            assert abs(alt-base-up+down) <= tie
+        preference[e] = [[int(row[f]) for row in cells] for f in ("increased","to_alt","to_ref","tied")]
+        print("Increased, to ALT, to REF, tied",preference[e])
+    print("PASS: 9 extension tables, 326 rows")
+    return groups, trajectory, errors, contrast, preference
 
-def draw(groups, trajectory, errors):
+def draw(groups, trajectory, errors, contrast, preference):
     from reportlab import rl_config
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
@@ -178,7 +210,32 @@ def draw(groups, trajectory, errors):
         c.rect(x,y-5,221,17,fill=1,stroke=0)
         text(x+5,y,t,True,size=9.5)
 
-    c = Canvas(str(out/"replication.pdf"),pagesize=(455,231),invariant=1)
+    def strip(heading, labels, cells, highlight, fmt):
+        c.setFillColor(HexColor("#EFF3F5"))
+        c.rect(1,82,454,17,fill=1,stroke=0)
+        text(6,87,heading,True,size=9.5)
+        text(6,67,"Fine-tuning epoch",True)
+        for n,label in enumerate(labels):
+            text(6,50-15*n,label)
+        for j,(epoch,columns) in enumerate(cells.items()):
+            x = 205+70*j
+            focus = epoch == highlight
+            if focus:
+                c.setFillColor(HexColor("#E8F4FA"))
+                c.rect(x-34,1,68,78,fill=1,stroke=0)
+            col = blue if focus else ink
+            text(x,67,epoch,True,col,1)
+            for n,v in enumerate(columns):
+                text(x,50-15*n,fmt(n,v),focus,col,1)
+        line(1,62,455,62)
+
+    def span(n,v):
+        lo,hi = min(v),max(v)
+        fmt = ".2f" if n == 0 else "d"
+        return format(lo,fmt) if lo == hi else format(lo,fmt)+"–"+format(hi,fmt)
+
+    c = Canvas(str(out/"replication.pdf"),pagesize=(455,342),invariant=1)
+    c.translate(0,111)
     for a,(head,labels,top) in enumerate([
         ("a   Matched detection by reference gain",["Phased","Shuffled"],100),
         ("b   FPR with shuffled calibration",["Negative loss","Reference gain"],50)]):
@@ -207,9 +264,14 @@ def draw(groups, trajectory, errors):
                 for xx in (lo,hi):
                     line(xx,yy-2,xx,yy+2,col,1)
                 point(mid,yy,j,a)
+    c.translate(0,-111)
+    strip("c   DNABERT-2 on chr19 and chr21   /   Matched calibration, ranges across runs",
+          ["Excess held-out loss (%)","Phased TP / 50","Shuffled TP / 50","Paired TPR change (pp)"],
+          contrast, "50", span)
     c.save()
 
-    c = Canvas(str(out/"local.pdf"),pagesize=(455,202),invariant=1)
+    c = Canvas(str(out/"local.pdf"),pagesize=(455,308),invariant=1)
+    c.translate(0,106)
     title(1,189,"a   Continuous chr22, original flanks")
     title(234,189,"b   Chr22 inserts, fresh windows")
     text(5,167,"Members flagged (%)",True)
@@ -250,6 +312,10 @@ def draw(groups, trajectory, errors):
         point(324+64*j,143,j)
         text(331+64*j,140,["DNABERT-2","NT 250M"][j],size=8.5)
     text(354,12,"Calibration source or local sample size",True,align=1)
+    c.translate(0,-106)
+    strip("c   Complementary chr22 fits   /   Median count out of 50 loci across three seeds",
+          ["Higher ALT margin","Switch from REF to ALT","Switch from ALT to REF","Tie in either fit"],
+          preference, "150", lambda n,v: median(v))
     c.save()
 
 

@@ -1,4 +1,4 @@
-"""Derive eight fixed-schema summary tables from private caches, never record data."""
+"""Derive nine fixed-schema summary tables from private caches, never record data."""
 
 import csv
 import json
@@ -192,6 +192,7 @@ def export(D):
 
     measurements = []
     natural = []
+    insertion = []
     flank = []
     reciprocal = []
     for chrom in (19, 21, 22):
@@ -203,6 +204,8 @@ def export(D):
                         assert report["epoch"] == e and report["n"] == 3000
                         if chrom == 22:
                             natural.append([i, e, report["loss"]])
+                        elif m == "B":
+                            insertion.append([chrom, arm, i, e, report["loss"]])
                         for mode in ("phased", "shuffle", "natural"):
                             if mode + "gain" in report:
                                 measurements.append(
@@ -232,7 +235,11 @@ def export(D):
         for e in (15, 50, 80, 150):
             a, b = [np.load(D / f"ref{arm}{i}/diff{e}.npy") for arm in "AB"]
             x, y = np.where(mask, a, b), np.where(mask, b, a)
-            reciprocal.append([i, e, 50, int(sum(x > 0)), int(sum(y > 0)), int(sum(x > y))])
+            assert x.shape == y.shape == (50,) and np.isfinite([x, y]).all()
+            # x and y are ALT minus REF margins in the ALT- and REF-trained fits.
+            events = (x > 0, y > 0, x > y, (y < 0) & (x > 0),
+                      (y > 0) & (x < 0), (x == 0) | (y == 0))
+            reciprocal.append([i, e, 50, *(int(t.sum()) for t in events)])
     emit("budget", "split seed allowed_pct epoch bits tp fp mcc", budget(dest), 25)
     emit(
         "replications",
@@ -241,7 +248,8 @@ def export(D):
         96,
     )
     emit("natural_loss", "seed epoch bits", natural, 12)
-    emit("reciprocal", "seed epoch n alt_when_alt alt_when_ref increased", reciprocal, 12)
+    emit("insertion_loss", "chr train_test seed epoch bits", insertion, 48)
+    emit("reciprocal", "seed epoch n alt_when_alt alt_when_ref increased to_alt to_ref tied", reciprocal, 12)
     emit(
         "sources",
         "source model seed score pre_loss_fp source_tp source_fp target_tp target_fp gc_tp gc_fp gc_ac_tp gc_ac_fp joint_tp joint_fp",

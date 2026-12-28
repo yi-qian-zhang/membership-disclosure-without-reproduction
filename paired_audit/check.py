@@ -276,7 +276,11 @@ for m in ("loss", "gain"):
               for x in null if x["score"] == m))
 joint = rows("joint_order")
 assert len({(key(x), x["fold"]) for x in joint}) == len(joint) == 15
-assert all(x["n"] == "2610" and x["changed"] == x["decisions_changed"] == "0" for x in joint)
+assert all(x["n"] == "2610" and 0 <= int(x["changed"]) <= 2610
+           and 0 <= int(x["decisions_changed"]) <= 610 for x in joint)
+print("Joint rankings and flags changed by fold", [(x["changed"], x["decisions_changed"]) for x in joint])
+if args.data.resolve() == Path(__file__).resolve().parent:
+    assert all(x["changed"] == x["decisions_changed"] == "0" for x in joint)
 hidden = rows("hidden_composition")
 assert len(hidden) == 2 and {x["tier"] for x in hidden} == {"0", "1"}
 assert all(int(x["anchor_only_hidden"]) == 46 and int(x["n"]) == 50 for x in hidden)

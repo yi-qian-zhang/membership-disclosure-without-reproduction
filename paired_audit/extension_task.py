@@ -95,6 +95,8 @@ def panel(k):
         o = rng.integers(193, size=len(w))
         j = np.repeat(np.arange(150), np.repeat([1, 4, 16], 50))
         ix = rng.integers(193, size=len(j))
+    corpora = {}
+    calibration = {}
     for mode in ["natural"] if nat else ["phased", "shuffle"]:
         if not nat:
             q = records.copy()
@@ -111,8 +113,21 @@ def panel(k):
             assert (
                 t not in corpus and t.translate(str.maketrans("ACGT", "TGCA"))[::-1] not in corpus
             )
+        if nat:
+            for row in w[:50]:
+                seq = decode(row[96:192])
+                rc = seq.translate(str.maketrans("ACGT", "TGCA"))[::-1]
+                start = corpus.index(seq)
+                assert corpus.find(seq, start + 1) == -1 and (seq == rc or rc not in corpus)
+        else:
+            corpora[mode] = corpus
+            calibration[mode] = q[200:3200].copy()
         np.savez(D / f"{k}_{mode}.npz", train=train, w=w, o=o, val=val, l=l)
         print("ready", mode, len(train), l, flush=True)
+    if not nat:
+        for source, target in [("phased", "shuffle"), ("shuffle", "phased")]:
+            for row in calibration[source]:
+                assert decode(row) not in corpora[target] and decode(5-row[::-1]) not in corpora[target]
 
 
 def source(k):

@@ -224,6 +224,13 @@ PANELS = [
     ("d", "Frozen probe MCC", 0.75, 0.85, "%.2f"),
 ]
 for j, (letter, title, lo, hi, fmt) in enumerate(PANELS):
+    # Expand on reruns without changing the published plot limits.
+    import math
+    v_all = [row[j] for batch in course.values() for row in batch]
+    if min(v_all) < lo or max(v_all) > hi:
+        step = (10, .2, .2, .02)[j]
+        lo = min(lo, step * math.floor(min(v_all)/step))
+        hi = max(hi, step * math.ceil(max(v_all)/step))
     X = 26 + 123 * (j % 2)
     Y = 132 - 84 * (j // 2)
     label(X - 21, Y + 57, letter, bold=True)
@@ -236,9 +243,10 @@ for j, (letter, title, lo, hi, fmt) in enumerate(PANELS):
         label(X - 7, Y + 48 * v - 2.4, fmt % (lo + (hi - lo) * v), "right", s=7.5)
     if j == 1:
         c.setDash(3, 2)
-        line(X - 4, Y + 40, X + 91, Y + 40, "#8AA2B0", 0.8)
+        nominal = Y + 48 * (1 - lo) / (hi - lo)
+        line(X - 4, nominal, X + 91, nominal, "#8AA2B0", 0.8)
         c.setDash()
-        label(X + 91, Y + 42.5, "nominal 1%", "right", s=6.5)
+        label(X + 91, nominal + 2.5, "nominal 1%", "right", s=6.5)
     if j >= 2:
         label(X + 43.5, Y - 22, "Fine-tuning epoch", "center")
     prev = None
