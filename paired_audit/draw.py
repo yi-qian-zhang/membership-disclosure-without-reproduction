@@ -215,7 +215,8 @@ for x,m,title in [(72,"B","DNABERT-2"),(253,"N","NT 250M")]:
             line(u,y-3,u,y+3,blue,1.1)
         dot(p,y,ink)
 c.save()
-c = start("course", 196)
+c = start("course", 213)
+label(123,202,"Chromosome 22  /  DNABERT-2  /  five runs","center",bold=True,s=9)
 PANELS = [
     ("a", "Single-copy TPR (%)", 0, 60, "%d"),
     ("b", "Test FPR (%)", 0, 1.2, "%g"),

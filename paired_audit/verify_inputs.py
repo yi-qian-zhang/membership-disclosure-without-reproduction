@@ -8,7 +8,7 @@ from pathlib import Path
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("scope", choices=("bpe", "nt", "transfer", "all"))
+    ap.add_argument("scope", choices=("bpe", "nt", "transfer", "extensions", "all"))
     args = ap.parse_args()
     allowed = {"GLMEXT_DATA"}
     if args.scope != "nt":
@@ -16,11 +16,14 @@ def main():
     if args.scope != "bpe":
         allowed.add("NT_ROOT")
     errors = 0
-    for line in Path(__file__).with_name("inputs.sha256").read_text().splitlines():
+    manifest = Path(__file__).with_name("inputs.sha256").read_text().splitlines()
+    if args.scope == "extensions":
+        manifest = Path(__file__).with_name("extension_inputs.sha256").read_text().splitlines()
+    for line in manifest:
         expected, name = line.split()
         env, rel = name.split("/", 1)
         extra = rel.startswith(("human/ALL.chr21.", "human/chr21.", "human/integrated_call_samples"))
-        if args.scope != "all" and extra != (args.scope == "transfer"):
+        if args.scope not in ("all","extensions") and extra != (args.scope == "transfer"):
             continue
         if env not in allowed or (args.scope == "nt" and rel.startswith("gue/")):
             continue

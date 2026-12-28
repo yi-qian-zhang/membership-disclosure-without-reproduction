@@ -45,13 +45,13 @@ python -I paired_audit/extended.py --draw
 
 ### 跨染色体结果
 
-chr19 上 DNABERT-2 种子 0 的两种设置都检出 48/50 条成员。训练、测试与校准都采用打乱记录时，误报为 36/3,000，训练和测试用定相记录、仅校准使用打乱记录时为 585/3,000。两组成员的构造不同。固定定相模型和测试集，仅替换校准记录，六个模型与染色体组合的误报都升高。全程切换构造时，匹配校准下 DNABERT-2 的检出率变化为 +36 至 +54 个百分点，NT 250M 为 −4 至 +14 个百分点。
+chr19 上 DNABERT-2 种子 0 的两种设置都检出 48/50 条成员。训练、测试与校准都采用打乱记录时，误报为 36/3,000，训练和测试用定相记录、仅校准使用打乱记录时为 585/3,000。两组成员的构造不同。固定定相模型和测试集，仅替换校准记录，六个模型与染色体组合的误报都升高。全程切换构造时，匹配校准下 DNABERT-2 第 150 轮的检出率变化为 +36 至 +54 个百分点，NT 250M 第 50 轮为 −4 至 +14 个百分点。
 
 ### 五项扩展实验的复现方法
 
-复核发布数据时取消设置 `AUDIT_TABLES`，运行上面的离线命令。`extended.py` 结合原有 chr22 汇总，检查新增 6 张 CSV 共 265 行，输出 `replication.pdf` 和 `local.pdf`。仅在另有完整输入时为它设置 `AUDIT_TABLES`。下方 GPU 命令覆盖原 chr22 实验和迁移对照。扩展实验提供汇总复算和以下独立重训方案，原服务器调度脚本、私有输入和权重不随仓库分发。
+复核发布数据时取消设置 `AUDIT_TABLES`，运行上面的离线命令。`extended.py` 结合原有 chr22 汇总，检查新增 8 张 CSV 共 278 行，输出 `replication.pdf` 和 `local.pdf`。仅在另有完整输入时为它设置 `AUDIT_TABLES`。下方 GPU 命令覆盖原 chr22 实验和迁移对照。扩展实验的运行命令见[从本地输入运行扩展实验](#从本地输入运行扩展实验)，原服务器调度脚本、私有输入和权重不随仓库分发。
 
-1. **同染色体重训**（表 2、图 2、A28，`replications.csv`）。分别使用 chr19、chr21 的 GRCh38 FASTA 和定相 VCF。沿用 `paired_audit/records.py` 的 chr22 筛选规则，候选 11,500 条，间距至少 1,000 nt，抽样及定相重建用种子 1228。双链去重后取前 6,400 条，以 NumPy 默认随机数生成器 1234 打乱前 400 条取 200，再打乱后 6,000 条。按 1、4、16、0 拷贝各 50 条分组，接着校准、测试各 3,000 条。继续打乱不重叠的 288 nt 宿主，按训练、验证、评价分配 6,050、200、6,200 条。先抽评价偏移再抽植入偏移，范围 0 到 192，植入最后 1,050 条训练宿主。另一构造用独立种子 12222026 逐条打乱一次。检查非成员在训练集中双链均无匹配。各用种子 0–2、15% 掩码、学习率 2e-5。B 评估第 15/50/80/150 轮，N 评估第 50 轮。末轮另做仅互换校准样本的对照，计入严格高于第 30 大校准分数的记录。
+1. **同染色体重训**（表 2、图 2、A28，`replications.csv`）。分别使用 chr19、chr21 的 GRCh38 FASTA 和定相 VCF。直接调用 `paired_audit.records.strict_records` 的定相 SNV 筛选，跳过原 chr22 流程中对历史位点邻域的排除，候选 11,500 条，间距至少 1,000 nt，抽样及定相重建用种子 1228。双链去重后取前 6,400 条，以 NumPy 默认随机数生成器 1234 打乱前 400 条取 200，再打乱后 6,000 条。按 1、4、16、0 拷贝各 50 条分组，接着校准、测试各 3,000 条。继续打乱不重叠的 288 nt 宿主，按训练、验证、评价分配 6,050、200、6,200 条。先抽评价偏移再抽植入偏移，范围 0 到 192，植入最后 1,050 条训练宿主。另一构造用独立种子 12222026 逐条打乱一次。检查非成员在训练集中双链均无匹配。各用种子 0–2、15% 掩码、学习率 2e-5。B 评估第 15/50/80/150 轮，N 评估第 50 轮。末轮另做仅互换校准样本的对照，计入严格高于第 30 大校准分数的记录。
 2. **连续窗口**（图 3a、A29，`replications.csv`、`natural_loss.csv`）。chr22 用 24,000 条候选，对整段 288 nt 作定相筛选，按中心 96 nt 双链去重。`release1` 拼接选定携带者 ID 后取 SHA-256，以大端整数模 100，0–46 用于训练和验证、47–72 校准、73–99 测试。训练取前 6,050 条，验证取之后 200 条。排除中心在训练集中任意位置正反匹配的非成员后，各取 3,000 条。训练前 50 条及非成员都保留原侧翼评分。A29 另列 chr22 划分 1234 的独立等位基因对照（`reciprocal.csv`）。每个种子用 `default_rng(1227).permutation(50) < 25` 及其补集分配两次训练的 ALT，在给定其余 95 个碱基时比较 ALT 和 REF。
 3. **阈值迁移**（A30–A31，`sources.csv`）。按 chr21 的来源构造法分别处理 chr18–20，保持 chr22 宿主和测试集不变，分别统计微调前后误报。加权时按 GC 个数 34、43、53 分箱，再按等位基因计数 1 与 2–5 分层，最后按 94 个重叠三联体的熵是否高于目标校准中位数分层。各方案用目标频率除以来源频率加权，升序累计至 2,971 取阈值。
 4. **本地校准**（图 3b、A31，`local_size.csv`）。划分 1234 中每个模型、种子、评分组合重置随机种子 1228。依次按 100、250、500、1,000、2,000、3,000 条各无放回抽样 1,000 次。升序取第 ceil(0.99 × (n + 1)) 位，先计算误报数与 30 的绝对差，再跨抽样和种子取均值。外部对照按四个来源和三个种子等权。原两种模型流程完成后保留私有缓存环境变量，在 NumPy 环境执行 `python -m paired_audit.local_curve > "$AUDIT_WORK/local_size.csv"`。
@@ -136,6 +136,41 @@ deactivate
 导出前需完成所有阶段，目标目录为空。将 `AUDIT_TABLES` 指向该目录即可用自己的结果绘图。浮点计算与软件版本可能影响分数，分别带与不带 `--data` 运行检查脚本即可比较两组结果。
 
 如果已有完整本地缓存，保留 `GLMEXT_DATA` 和 `AUDIT_WORK` 环境变量，在 BPE 环境中运行 `python -m paired_audit.diagnostic_counts`，再用新的空目录执行上面的导出和检查命令。这条路径读取已保存的分数、记录信息和 22 号染色体参考序列，无需调用模型。脚本只将计数和汇总写入 `$AUDIT_WORK/diagnostics/diagnostic_counts.json`。导出器从配对审计和 NT 汇总中读取微调前的校准计数。只使用公开汇总时，参见[离线复核](#用汇总数据离线复核)。
+
+### 从本地输入运行扩展实验
+
+先完成上方两种模型的流程及染色体迁移步骤，保留路径变量、缓存和已导出的 27 张表。在 Linux 仓库根目录运行，模型阶段仅暴露一张 GPU。只预览队列可用 `python -m paired_audit.extension_run bpe --plan`，也可把 `bpe` 换成 `panels`、`nt` 或 `export`。下方命令会实际执行。
+
+将 K 分别替换为 18、19、20。从 [IGSR](https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000_genomes_project/release/20190312_biallelic_SNV_and_INDEL/) 下载 `ALL.chrK.shapeit2_integrated_snvindels_v2a_27022019.GRCh38.phased.vcf.gz`，保存为 `$GLMEXT_DATA/human/ALL.chrK.GRCh38.phased.vcf.gz`。将 [UCSC hg38](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/chromosomes/) 的 `chrK.fa.gz` 解压为同目录的 `chrK.fa`。用[新增哈希清单](paired_audit/extension_inputs.sha256)核对这六个输入，21 和 22 由原清单覆盖。
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+python -m paired_audit.verify_inputs extensions
+python -m paired_audit.extension_run panels
+python -m paired_audit.extension_run bpe
+deactivate
+source .venv-nt/bin/activate
+python -m paired_audit.extension_run nt
+deactivate
+source .venv-paired/bin/activate
+python -m paired_audit.extension_run export
+export AUDIT_TABLES="$AUDIT_WORK/tables"
+export PANEL_OUT="$AUDIT_WORK/figures"
+python -I paired_audit/check.py --data "$AUDIT_TABLES"
+python -I paired_audit/extended.py
+python -m pip install "reportlab==5.0.1"
+python -I paired_audit/draw.py
+python -I paired_audit/extended.py --draw
+deactivate
+unset AUDIT_TABLES PANEL_OUT
+```
+
+* `panels` 在独立进程中逐个构建面板，每个面板只构建一次。19 和 21 的植入实验、22 的连续窗口及四个来源校准池各有抽样规则。迁移池用种子 20261030 抽取 7,000 个候选，双链排除原 chr22 记录池匹配，再查训练集。各来源单独保存 `pool.npy`。
+* `bpe` 和 `nt` 覆盖 chr19/21 的 24 次独立拟合、3 次连续窗口训练、3 次混合侧翼训练、6 次互补等位基因训练及每个模型的四个迁移来源。DNABERT-2 在前 10% 更新中预热，NT 使用恒定学习率。chr22 的 150 条植入记录中，96 条的全部训练位置可恢复天然侧翼。一起替换后，在同一批新宿主中比较 39 条符合条件的单拷贝记录，原组和混合组分别检出 21/21/21 和 16/15/13 条（`flanks.csv`，A32a）。统一在第 50 轮比较 chr19/21，打乱减定相的配对检出率差在 DNABERT-2 为 +44 至 +58 个百分点，NT 为 −4 至 +10 个百分点（A32b）。
+* `export` 从已有私有缓存重建八份扩展汇总，覆盖 `$AUDIT_WORK/tables` 下对应的 CSV，不调用模型。A31 同时报两种评分的平均检出数和误报数平均绝对偏差。加权策略使用全部 3,000 条目标校准记录的特征。A32c 的 `clusters.csv` 以百分点给出区间。对 chr22 的每次 DNABERT-2 配对拟合，分别按 1 Mb 区块（`by_block=1`）或选定携带者（0）将成员、校准和测试非成员一起分组，配对重抽 2,000 次，每次重定两个阈值。
+* 更换输入或软件后使用新私有目录。整个 `extensions/` 工作目录包含序列、坐标、分数和权重，均应留在本地。对外只分享固定字段的汇总表。离线检查基于已发布的汇总，独立训练结果可能受硬件和软件版本影响。
 
 ## 早期研究
 

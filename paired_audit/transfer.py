@@ -81,7 +81,7 @@ def pop():
     assert len(result)==121
     save(X/'report_pop.json',result)
 
-def run(mode,seeds):
+def run(mode,seeds,source_file=None):
     if mode=='pop':return pop()
     torch.cuda.set_per_process_memory_fraction(.39,0)
     if mode in ('align','chrB'):
@@ -100,7 +100,7 @@ def run(mode,seeds):
         return
     if mode in ('chr','chrB'):
         w=z['windows'].copy()
-        q=np.load(X/'chr21.npy')
+        q=np.load(X/'chr21.npy' if source_file is None else source_file)
         w[np.arange(200,3200)[:,None],o[200:3200,None]+np.arange(96)]=q
         # keep batch boundaries identical
     if mode=='chrB':

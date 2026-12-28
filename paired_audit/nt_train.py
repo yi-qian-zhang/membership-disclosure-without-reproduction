@@ -19,10 +19,15 @@ def train(i):
     )
     ds = _dataset(a)
     compare_meta(ds, run_dir(folder("strict", 1234, i)))
+    train_panel(i, a, d, panel["panel"], ds, True)
+
+
+def train_panel(i, a, d, panel_digest, ds, save_meta=False):
+    """Apply the same minibatch order and incomplete-batch rule to a custom panel."""
     path = Path(nt.ROOT) / nt.SIZES["250m"]
     info = dict(
         args=a,
-        panel=panel["panel"],
+        panel=panel_digest,
         code=sha(Path(__file__)),
         nt=sha(Path(nt.__file__)),
         pretrained=sha(path / "pytorch_model.bin"),
@@ -33,7 +38,8 @@ def train(i):
     else:
         save(d / "identity.json", info)
         save(d / "args.json", a)
-        ds.save_meta(d / "data_meta.json")
+        if save_meta:
+            ds.save_meta(d / "data_meta.json")
     if (d / "train_done.json").exists():
         assert sha(d / "final.pt") == read(d / "train_done.json")["weights_sha256"]
         return

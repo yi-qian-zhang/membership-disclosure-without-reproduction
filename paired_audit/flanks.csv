@@ -1,0 +1,4 @@
+seed,epoch,n,inserted_tp,inserted_fp,mixed_tp,mixed_fp
+0,150,39,21,26,16,28
+1,150,39,21,23,15,31
+2,150,39,21,23,13,25
