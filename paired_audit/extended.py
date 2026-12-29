@@ -294,7 +294,10 @@ def draw(groups, trajectory, errors, contrast, preference):
             line(x-3,z,x+3,z,blue,1)
         point(x,y,0)
         text(x,32,e,align=1)
-        text(x-7,y+(5 if j<3 else -3),int(median(v)),True,blue,2)
+        if j == len(trajectory)-1:
+            text(x+6,y-4,int(median(v)),True,blue)
+        else:
+            text(x-7,y+5,int(median(v)),True,blue,2)
     text(122,12,"Fine-tuning epoch",True,align=1)
     for j,label in enumerate(["Ext.","100","250","500","1k","2k","3k"]):
         text(268+29*j,32,label,align=1)
