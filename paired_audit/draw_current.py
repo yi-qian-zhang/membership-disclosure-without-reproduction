@@ -310,8 +310,10 @@ def design(data):
                     ax.plot(mean(values), y, marker=marker, ms=5, color=color, clip_on=False)
                     ax.text(1.21, y, f"{mean(values):.{2 - metric}f}", fontsize=9,
                             transform=ax.get_yaxis_transform(), ha="right", va="center")
-    label(fig, 4, 289, "FPR (%, log scale)", align="left", bold=True)
-    label(fig, 4, 189, "Detection rate (%)", align="left", bold=True)
+    label(fig, 4, 293, "FPR (%, log scale)", align="left", bold=True)
+    label(fig, 4, 282, "3,000 nonmembers", align="left")
+    label(fig, 4, 194, "Detection (TPR, %)", align="left", bold=True)
+    label(fig, 4, 183, "50 members", align="left")
     score_contrast(fig, data)
     return fig
 

@@ -11,17 +11,17 @@ from pathlib import Path
 
 import numpy as np
 
-from pilot2 import human_canary as C
-from pilot2.data import encode
-from pilot2.real_data import load_windows
-
-if __package__ == "paired_audit":
-    from .records import strict_records
-else:
-    from pilot2.reviewer_data_1030 import strict_records
-
 
 def recover(chrom, human, panel):
+    from pilot2 import human_canary as C
+    from pilot2.data import encode
+    from pilot2.real_data import load_windows
+
+    if __package__ == "paired_audit":
+        from .records import strict_records
+    else:
+        from pilot2.reviewer_data_1030 import strict_records
+
     fa = human / f"chr{chrom}.fa"
     vcf = human / f"ALL.chr{chrom}.GRCh38.phased.vcf.gz"
     genome = C.read_chrom_fasta(fa)

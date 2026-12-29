@@ -53,7 +53,13 @@ def headline(tables):
     assert example["phased", "phased"] == (21, 30)
     assert example["phased", "shuffle"] == (48, 585)
     assert example["shuffle", "shuffle"] == (48, 36)
-    print("Figure 1 chr19 example verified.")
+    nt = {(r["chr"], r["seed"], r["calibration"]): (int(r["gain_tp"]), int(r["gain_fp"]))
+          for r in rows(tables / "replications.csv")
+          if (r["model"], r["epoch"], r["train_test"]) == ("N", "50", "phased")}
+    assert nt["19", "0", "phased"] == (3, 21) and nt["19", "0", "shuffle"] == (24, 989)
+    for chrom in ("19", "21"):
+        assert sorted(nt[chrom, k, "phased"][0] for k in "012") == [2, 3, 3]
+    print("Verified chr19 threshold examples and NT reference-gain detections on chr19/21.")
 
 
 def epoch50(inputs):
@@ -211,26 +217,61 @@ def sequence_tail(tables):
     print("Sequence controls: verified 40 TP/FP pairs, denominators and zero ties across five panels.")
 
 
+def verify_balance(data):
+    """Recompute the signed differences from group summaries only."""
+    groups = data["groups"]
+    features = {"gc_count", "anchor_ac", "variant_sites", "alt_bases", "trinucleotide_entropy_bits"}
+    assert set(groups) == {"member", "calibration", "test"}
+    assert [groups[g]["n"] for g in ("member", "calibration", "test")] == [50, 3000, 3000]
+    assert set(data["comparisons"]) == {"member_minus_calibration", "member_minus_test", "calibration_minus_test"}
+    for pair, comp in data["comparisons"].items():
+        a, b = (groups[k] for k in pair.split("_minus_"))
+        assert set(a["features"]) == set(b["features"]) == set(comp["smd"]) == features
+        shared = comp["shared_carriers"]
+        for side, group in (("left", a), ("right", b)):
+            overlap = comp[side + "_records_with_shared_carrier"]
+            assert 0 <= shared <= group["distinct_carriers"] <= group["n"]
+            assert shared <= overlap <= shared + group["n"] - group["distinct_carriers"]
+        for f, val in comp["smd"].items():
+            x, y = a["features"][f], b["features"][f]
+            sd = sqrt((x["sd"]**2 + y["sd"]**2) / 2)
+            assert isclose((x["mean"] - y["mean"]) / sd, val, abs_tol=1e-10)
+
+
 def balance(tables):
     for chrom, overlap, records, feature, peak in ((19, 33, 33, "gc_count", .20),
-                                                   (21, 38, 39, "alt_bases", .29)):
+                                                  (21, 38, 39, "alt_bases", .29)):
         data = report(tables, f"balance{chrom}")
-        groups = data["groups"]
         assert data["panel_replay_verified"] and data["chromosome"] == chrom
-        assert [groups[g]["n"] for g in ("member", "calibration", "test")] == [50, 3000, 3000]
-        for pair, comp in data["comparisons"].items():
-            a, b = (groups[k] for k in pair.split("_minus_"))
-            assert 0 <= comp["shared_carriers"] <= min(a["distinct_carriers"], b["distinct_carriers"])
-            assert len(comp["smd"]) == 5
-            for f, val in comp["smd"].items():
-                x, y = a["features"][f], b["features"][f]
-                sd = sqrt((x["sd"]**2 + y["sd"]**2) / 2)
-                assert isclose((x["mean"] - y["mean"]) / sd, val, abs_tol=1e-10)
+        verify_balance(data)
         mt = data["comparisons"]["member_minus_test"]
         assert mt["shared_carriers"] == overlap and mt["left_records_with_shared_carrier"] == records
         assert max(mt["smd"], key=lambda f: abs(mt["smd"][f])) == feature
         assert round(mt["smd"][feature], 2) == peak
-    print("Panel summaries: standardized differences and reported carrier overlaps checked.")
+    print("Verified chr19 and chr21 standardized differences and reported carrier overlaps.")
+
+
+def balance22(tables):
+    data = report(tables, "balance22")
+    assert data["chromosome"] == 22 and data["evaluation_panels_checked"] == 5
+    splits = data["splits"]
+    expected = {"1234": (50, 34, 34, 35, 35), "2345": (48, 35, 36, 37, 38), "3456": (49, 37, 37, 37, 38)}
+    assert set(splits) == set(expected)
+    for split, panel in splits.items():
+        verify_balance(panel)
+        counts = [panel["groups"]["member"]["distinct_carriers"]]
+        for group in ("calibration", "test"):
+            assert panel["groups"][group] == splits["1234"]["groups"][group]
+            pair = panel["comparisons"]["member_minus_" + group]
+            counts.extend([pair["shared_carriers"], pair["left_records_with_shared_carrier"]])
+        assert tuple(counts) == expected[split]
+        ct = panel["comparisons"]["calibration_minus_test"]
+        assert ct == splits["1234"]["comparisons"]["calibration_minus_test"]
+        assert ct["shared_carriers"] == 1168 and round(max(map(abs, ct["smd"].values())), 3) == .051
+    comp = splits["3456"]["comparisons"]
+    assert round(comp["member_minus_calibration"]["smd"]["anchor_ac"], 3) == -.268
+    assert round(comp["member_minus_test"]["smd"]["anchor_ac"], 3) == -.263
+    print("Verified chr22 composition and carrier counts for three splits and their shared nonmembers.")
 
 
 def sensitivity(tables):
@@ -272,8 +313,14 @@ if __name__ == "__main__":
     epoch50(inputs)
     paired_changes(inputs.common)
     balance(inputs.tables)
+    if args.tables is None or (inputs.tables / "audit_1229/balance22.json").exists():
+        balance22(inputs.tables)
+    else:
+        print("SKIPPED balance22: local audit_1229/balance22.json is missing.")
     sensitivity(inputs.tables)
     figures(inputs)
     # Earlier local replays may predate sequence controls. Never fill gaps with bundled data.
     if args.tables is None or any((inputs.tables / "audit_1229").glob("tail_*.json")):
         sequence_tail(inputs.tables)
+    else:
+        print("SKIPPED sequence_tail: no local audit_1229/tail_*.json files.")

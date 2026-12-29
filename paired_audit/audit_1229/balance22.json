@@ -1,0 +1,366 @@
+{
+  "chromosome": 22,
+  "evaluation_panels_checked": 5,
+  "splits": {
+    "1234": {
+      "groups": {
+        "member": {
+          "n": 50,
+          "distinct_carriers": 50,
+          "features": {
+            "gc_count": {
+              "mean": 47.56,
+              "sd": 9.885383974663332
+            },
+            "anchor_ac": {
+              "mean": 1.74,
+              "sd": 1.225744255377865
+            },
+            "variant_sites": {
+              "mean": 3.74,
+              "sd": 1.9775268000454405
+            },
+            "alt_bases": {
+              "mean": 1.2,
+              "sd": 0.6388765649999398
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.155152477916383,
+              "sd": 0.2540183256966639
+            }
+          }
+        },
+        "calibration": {
+          "n": 3000,
+          "distinct_carriers": 1691,
+          "features": {
+            "gc_count": {
+              "mean": 46.096333333333334,
+              "sd": 10.40441270920645
+            },
+            "anchor_ac": {
+              "mean": 1.6593333333333333,
+              "sd": 1.0830530412614228
+            },
+            "variant_sites": {
+              "mean": 3.3296666666666668,
+              "sd": 1.9014534082932961
+            },
+            "alt_bases": {
+              "mean": 1.1276666666666666,
+              "sd": 0.40754130939310046
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.181739344782884,
+              "sd": 0.22528722283094166
+            }
+          }
+        },
+        "test": {
+          "n": 3000,
+          "distinct_carriers": 1686,
+          "features": {
+            "gc_count": {
+              "mean": 46.62266666666667,
+              "sd": 10.204067516772474
+            },
+            "anchor_ac": {
+              "mean": 1.6566666666666667,
+              "sd": 1.1002389425934511
+            },
+            "variant_sites": {
+              "mean": 3.3373333333333335,
+              "sd": 1.835936575681614
+            },
+            "alt_bases": {
+              "mean": 1.111,
+              "sd": 0.3724583758586308
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.18603452701757,
+              "sd": 0.21635546624638768
+            }
+          }
+        }
+      },
+      "comparisons": {
+        "member_minus_calibration": {
+          "smd": {
+            "gc_count": 0.1442289472036918,
+            "anchor_ac": 0.06974457892688134,
+            "variant_sites": 0.21152695972194557,
+            "alt_bases": 0.13499005396736322,
+            "trinucleotide_entropy_bits": -0.11074033885204801
+          },
+          "shared_carriers": 34,
+          "left_records_with_shared_carrier": 34,
+          "right_records_with_shared_carrier": 72
+        },
+        "member_minus_test": {
+          "smd": {
+            "gc_count": 0.09330423180277869,
+            "anchor_ac": 0.07155020445262242,
+            "variant_sites": 0.2110361959652446,
+            "alt_bases": 0.17019845214943946,
+            "trinucleotide_entropy_bits": -0.1308896345079889
+          },
+          "shared_carriers": 35,
+          "left_records_with_shared_carrier": 35,
+          "right_records_with_shared_carrier": 65
+        },
+        "calibration_minus_test": {
+          "smd": {
+            "gc_count": -0.05107688273192051,
+            "anchor_ac": 0.0024427186790123966,
+            "variant_sites": -0.004102054626516326,
+            "alt_bases": 0.04269189824058109,
+            "trinucleotide_entropy_bits": -0.019446961213564408
+          },
+          "shared_carriers": 1168,
+          "left_records_with_shared_carrier": 2163,
+          "right_records_with_shared_carrier": 2129
+        }
+      }
+    },
+    "2345": {
+      "groups": {
+        "member": {
+          "n": 50,
+          "distinct_carriers": 48,
+          "features": {
+            "gc_count": {
+              "mean": 45.92,
+              "sd": 11.824982202169805
+            },
+            "anchor_ac": {
+              "mean": 1.84,
+              "sd": 1.4049475260736284
+            },
+            "variant_sites": {
+              "mean": 3.48,
+              "sd": 1.6689236418868838
+            },
+            "alt_bases": {
+              "mean": 1.16,
+              "sd": 0.42185208743524005
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.166116654758524,
+              "sd": 0.21414847702336018
+            }
+          }
+        },
+        "calibration": {
+          "n": 3000,
+          "distinct_carriers": 1691,
+          "features": {
+            "gc_count": {
+              "mean": 46.096333333333334,
+              "sd": 10.40441270920645
+            },
+            "anchor_ac": {
+              "mean": 1.6593333333333333,
+              "sd": 1.0830530412614228
+            },
+            "variant_sites": {
+              "mean": 3.3296666666666668,
+              "sd": 1.9014534082932961
+            },
+            "alt_bases": {
+              "mean": 1.1276666666666666,
+              "sd": 0.40754130939310046
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.181739344782884,
+              "sd": 0.22528722283094166
+            }
+          }
+        },
+        "test": {
+          "n": 3000,
+          "distinct_carriers": 1686,
+          "features": {
+            "gc_count": {
+              "mean": 46.62266666666667,
+              "sd": 10.204067516772474
+            },
+            "anchor_ac": {
+              "mean": 1.6566666666666667,
+              "sd": 1.1002389425934511
+            },
+            "variant_sites": {
+              "mean": 3.3373333333333335,
+              "sd": 1.835936575681614
+            },
+            "alt_bases": {
+              "mean": 1.111,
+              "sd": 0.3724583758586308
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.18603452701757,
+              "sd": 0.21635546624638768
+            }
+          }
+        }
+      },
+      "comparisons": {
+        "member_minus_calibration": {
+          "smd": {
+            "gc_count": -0.015832583275869686,
+            "anchor_ac": 0.144029959664439,
+            "variant_sites": 0.08403343150012463,
+            "alt_bases": 0.07795702599259846,
+            "trinucleotide_entropy_bits": -0.07108058610673876
+          },
+          "shared_carriers": 35,
+          "left_records_with_shared_carrier": 36,
+          "right_records_with_shared_carrier": 55
+        },
+        "member_minus_test": {
+          "smd": {
+            "gc_count": -0.06362255295048629,
+            "anchor_ac": 0.1452922339007402,
+            "variant_sites": 0.08131848741704582,
+            "alt_bases": 0.12313959623489736,
+            "trinucleotide_entropy_bits": -0.09253160553909356
+          },
+          "shared_carriers": 37,
+          "left_records_with_shared_carrier": 38,
+          "right_records_with_shared_carrier": 68
+        },
+        "calibration_minus_test": {
+          "smd": {
+            "gc_count": -0.05107688273192051,
+            "anchor_ac": 0.0024427186790123966,
+            "variant_sites": -0.004102054626516326,
+            "alt_bases": 0.04269189824058109,
+            "trinucleotide_entropy_bits": -0.019446961213564408
+          },
+          "shared_carriers": 1168,
+          "left_records_with_shared_carrier": 2163,
+          "right_records_with_shared_carrier": 2129
+        }
+      }
+    },
+    "3456": {
+      "groups": {
+        "member": {
+          "n": 50,
+          "distinct_carriers": 49,
+          "features": {
+            "gc_count": {
+              "mean": 46.02,
+              "sd": 10.936719651462859
+            },
+            "anchor_ac": {
+              "mean": 1.4,
+              "sd": 0.8329931278350429
+            },
+            "variant_sites": {
+              "mean": 3.66,
+              "sd": 2.006214833756264
+            },
+            "alt_bases": {
+              "mean": 1.18,
+              "sd": 0.43752550946038726
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.1812882875340245,
+              "sd": 0.2856529651394597
+            }
+          }
+        },
+        "calibration": {
+          "n": 3000,
+          "distinct_carriers": 1691,
+          "features": {
+            "gc_count": {
+              "mean": 46.096333333333334,
+              "sd": 10.40441270920645
+            },
+            "anchor_ac": {
+              "mean": 1.6593333333333333,
+              "sd": 1.0830530412614228
+            },
+            "variant_sites": {
+              "mean": 3.3296666666666668,
+              "sd": 1.9014534082932961
+            },
+            "alt_bases": {
+              "mean": 1.1276666666666666,
+              "sd": 0.40754130939310046
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.181739344782884,
+              "sd": 0.22528722283094166
+            }
+          }
+        },
+        "test": {
+          "n": 3000,
+          "distinct_carriers": 1686,
+          "features": {
+            "gc_count": {
+              "mean": 46.62266666666667,
+              "sd": 10.204067516772474
+            },
+            "anchor_ac": {
+              "mean": 1.6566666666666667,
+              "sd": 1.1002389425934511
+            },
+            "variant_sites": {
+              "mean": 3.3373333333333335,
+              "sd": 1.835936575681614
+            },
+            "alt_bases": {
+              "mean": 1.111,
+              "sd": 0.3724583758586308
+            },
+            "trinucleotide_entropy_bits": {
+              "mean": 5.18603452701757,
+              "sd": 0.21635546624638768
+            }
+          }
+        }
+      },
+      "comparisons": {
+        "member_minus_calibration": {
+          "smd": {
+            "gc_count": -0.00715141052883379,
+            "anchor_ac": -0.2684200611189583,
+            "variant_sites": 0.16900855760576855,
+            "alt_bases": 0.12377819396342003,
+            "trinucleotide_entropy_bits": -0.0017534019836869484
+          },
+          "shared_carriers": 37,
+          "left_records_with_shared_carrier": 37,
+          "right_records_with_shared_carrier": 64
+        },
+        "member_minus_test": {
+          "smd": {
+            "gc_count": -0.056980383711351536,
+            "anchor_ac": -0.2630298320649612,
+            "variant_sites": 0.16779674681001178,
+            "alt_bases": 0.16982668400830517,
+            "trinucleotide_entropy_bits": -0.01873138030029516
+          },
+          "shared_carriers": 37,
+          "left_records_with_shared_carrier": 38,
+          "right_records_with_shared_carrier": 68
+        },
+        "calibration_minus_test": {
+          "smd": {
+            "gc_count": -0.05107688273192051,
+            "anchor_ac": 0.0024427186790123966,
+            "variant_sites": -0.004102054626516326,
+            "alt_bases": 0.04269189824058109,
+            "trinucleotide_entropy_bits": -0.019446961213564408
+          },
+          "shared_carriers": 1168,
+          "left_records_with_shared_carrier": 2163,
+          "right_records_with_shared_carrier": 2129
+        }
+      }
+    }
+  }
+}
