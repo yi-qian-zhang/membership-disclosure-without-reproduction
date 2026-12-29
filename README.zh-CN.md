@@ -29,6 +29,19 @@ python -m paired_audit.common.tables
 python -m paired_audit.common.draw
 ```
 
+### 连续窗口的跨染色体校准
+
+图 1c 在 chr22 定相植入组（划分 1234）只打乱校准记录的碱基顺序，误报中位数从 23 增至 484。图 1d 和图 5e 保持两组记录均为定相序列，改换校准染色体。这些比较均使用参考增益，名义误报率为 1%。
+
+图 5e 比较 DNABERT-2 第 150 轮的两项实验。各自固定 chr22 测试记录和权重，将校准来源从 chr22 换成 chr21。植入实验的误报中位数从 23 增至 61，连续窗口实验从 29 降至 17。检出中位数分别从 24 增至 32、从 48 降至 45。每项实验按三个种子取中位数，每个种子测试 50 条成员和 3,000 条非成员。两项实验的位点、训练语料、携带者抽样和侧翼均有区别。
+
+连续窗口的参考增益在 12 组种子与轮次比较中均出现误报减少。四个轮次的平均误报率变化的 95% 区间均包含零。[汇总文件](paired_audit/continuous/aggregate.json)包含两种评分和预训练基线的计数与配对百分位区间。以下离线命令核对原 chr22 计数、输出图中位数及表 A35 的 CSV。[本地重跑](#连续窗口迁移重跑)可以从分数重新估计区间。
+
+```bash
+python -m paired_audit.continuous.check
+python -m paired_audit.continuous.intervals
+```
+
 ### 固定分数上的补充核查
 
 `gc_null.csv` 记录名义误报率 1% 时高 GC 组减低 GC 组的误报数差，以及随机分半差值绝对值的第 95 百分位。固定测试集，把同一批 3,000 条校准非成员随机分成互补的两半，每半 1,500 条，重复 4,000 次，种子 20261224。负损失的差值绝对值在五次运行中均超过各自参照值，参考增益为两次。运行共享非成员，无法据此认定 GC 的因果作用。
@@ -196,6 +209,29 @@ unset AUDIT_TABLES PANEL_OUT
 * `bpe` 和 `nt` 覆盖 chr19/21 的 24 次独立拟合、3 次连续窗口训练、3 次混合侧翼训练、6 次互补等位基因训练及每个模型的四个迁移来源。DNABERT-2 在前 10% 更新中预热，NT 使用恒定学习率。chr22 的 150 条植入记录中，96 条的全部训练位置可恢复天然侧翼。一起替换后，在同一批新宿主中比较 39 条符合条件的单拷贝记录，原组和混合组分别检出 21/21/21 和 16/15/13 条（`flanks.csv`，A32a）。统一在第 50 轮比较 chr19/21，打乱减定相的配对检出率差在 DNABERT-2 为 +44 至 +58 个百分点，NT 为 −4 至 +10 个百分点（A32b）。
 * `export` 从已有私有缓存重建九份扩展汇总，覆盖 `$AUDIT_WORK/tables` 下对应的 CSV，不调用模型。A31 同时报两种评分的平均检出数和误报数平均绝对偏差。加权策略使用全部 3,000 条目标校准记录的特征。A32c 的 `clusters.csv` 以百分点给出区间。对 chr22 的每次 DNABERT-2 配对拟合，分别按 1 Mb 区块（`by_block=1`）或选定携带者（0）将成员、校准和测试非成员一起分组，配对重抽 2,000 次，每次重定两个阈值。
 * 更换输入或软件后使用新私有目录。整个 `extensions/` 工作目录包含序列、坐标、分数和权重，均应留在本地。对外只分享固定字段的汇总表。离线检查基于已发布的汇总，独立训练结果可能受硬件和软件版本影响。
+
+### 连续窗口迁移重跑
+
+完成扩展流程后，保留原环境变量和 chr22 连续窗口的三个拟合。在仓库根目录运行，暴露一张 GPU。可用 `all --plan` 预览任务，也可分开运行 `panels`、`score`、`compare`，仅 `score` 需要 GPU。
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+export AUDIT_TABLES="$AUDIT_WORK/tables" PANEL_OUT="$AUDIT_WORK/figures"
+python -m paired_audit.continuous.run all
+python -m paired_audit.continuous.check --data "$AUDIT_TABLES"
+python -m paired_audit.continuous.intervals --input "$AUDIT_TABLES/continuous/aggregate.json"
+python -I paired_audit/draw.py
+deactivate
+unset AUDIT_TABLES PANEL_OUT
+```
+
+1. 重建并逐行核对上述 chr22 划分，按相同过滤、随机种子和携带者分组规则构建 chr21 面板。排除中心序列在 chr22 训练行任意位置或 chr22 非成员中心的正反向匹配，取最先符合条件的 3,000 条 chr21 校准窗口。
+2. 保留两侧各 96 nt，对中心 96 nt 评分。使用预训练模型，以及种子 0–2 在第 15、50、80、150 轮的权重。复用 chr22 的全部分数，每组取第 30 大校准分数为阈值，严格超过才计入。
+3. 用 chr21 校准后的比率减去 chr22 校准后的比率。按选定携带者分组重抽 5,000 次（种子 12292026），成员、测试非成员、两套校准携带者的并集各自独立抽样。两套校准共享 622 名携带者，每次重抽保留配对并在不同拟合间共用抽样次数。按重抽后的记录数 n 分别取升序第 ceil(0.99 × (n + 1)) 个分数为阈值。每次先求三个种子的差值均值，再取百分位区间。验证程序核对 25 组配对计数，并显式展开重抽记录，独立核算第 50 和 150 轮的平均参考增益差值区间。
+
+`$AUDIT_WORK/extensions/continuous` 中的携带者分组键和逐窗口分数等均保留在私有目录。仅汇总写入 `tables/continuous`。自定义 `AUDIT_TABLES` 时，生成对应连续窗口汇总后再绘图即可包含图 5e。
 
 ### 统一日程重跑
 

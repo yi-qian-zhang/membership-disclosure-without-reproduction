@@ -1,6 +1,8 @@
-"""Render two quantitative panels from the CSVs only."""
+"""Render calibration and learning curves from the released aggregate tables."""
 
 import csv
+import json
+from statistics import median
 from reportlab import rl_config
 import os
 from pathlib import Path
@@ -92,8 +94,15 @@ gc = {(r["split"], r["seed"], r["score"], r["calibration"]): int(r["fp"]) for r 
 assert len(gc) == 40
 pre = {(r["model"], r["split"]): r for r in rows("pretrained_fpr")}
 assert set(pre) == {(m, s) for m, s, _ in runs}
-c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 546), invariant=1)
-c.translate(0,237)
+# An alternate AUDIT_TABLES export may only include insert experiments. Never
+# combine it with continuous-window estimates from a different data directory.
+natural = root / "continuous" / "aggregate.json"
+show_comparison = natural.is_file()
+if not show_comparison and "AUDIT_TABLES" not in os.environ:
+    raise FileNotFoundError(natural)
+c = Canvas(str(out / "calibration.pdf"), pagesize=(398, 546 if show_comparison else 459), invariant=1)
+if not show_comparison:
+    c.translate(0, -87)
 
 
 def header(y, letter, title, key1, key2, colors):
@@ -127,26 +136,37 @@ def pair(x, y, a, b, maximum, cols, width=130):
     dot(q, y, cols[1], True)
 
 
+def counts(x, y, a, b, maximum):
+    """Put each count outside its end of the segment, clearing grid lines."""
+    pair(x, y, a, b, maximum, (blue, orange))
+    for num, col, left in ((a, blue, a <= b), (b, orange, b < a)):
+        pos = x + 130 * num / maximum + (-5 if left else 5)
+        w = pdfmetrics.stringWidth(str(num), "arial", 7.5)
+        c.setFillColor(HexColor("#FFFFFF"))
+        c.rect(pos - (w if left else 0) - .5, y - 3.7, w + 1, 7.4, fill=1, stroke=0)
+        label(pos, y - 2.5, num, "right" if left else "left", col=col, s=7.5)
+
+
 colors = (blue, orange)
-header(298, "a", "Negative loss", "Phased", "Shuffled", colors)
-label(2, 270, "Split / seed", s=8.4)
+header(535, "a", "Negative loss", "Phased", "Shuffled", colors)
+label(2, 507, "Split / seed", s=8.4)
 # Columns 1 and 2 use the same FPR scale. The base model has no fine-tuning members.
 for x, model_label, metric, step in [
     (68, "Pretrained", "Test FPR (%)", 10),
     (186, "Fine-tuned", "Test FPR (%)", 10),
     (298, "Fine-tuned", "Single-copy TPR (%)", 20),
 ]:
-    label(x + 45, 282, model_label, "center", bold=True, s=8.4)
-    label(x + 45, 270, metric, "center", s=8.4)
+    label(x + 45, 519, model_label, "center", bold=True, s=8.4)
+    label(x + 45, 507, metric, "center", s=8.4)
     for k in range(6):
-        line(x + k * 18, 147, x + k * 18, 263)
-        label(x + k * 18, 137, k * step, "center")
+        line(x + k * 18, 404, x + k * 18, 500)
+        label(x + k * 18, 394, k * step, "center")
 
 centers = {}
 for i, (model, split, seed) in enumerate(runs):
-    y = 256 - 14 * i - (5 if i >= 5 else 0)
+    y = 495 - 11.5 * i - (4 if i >= 5 else 0)
     if i == 5:
-        line(1, y + 9.5, 397, y + 9.5)
+        line(1, y + 7.75, 397, y + 7.75)
     label(2, y - 2.6, f"{model}  {split}/{seed[1:]}")
     centers.setdefault((model, split), []).append(y)
     epoch = "150" if model == "B" else "50"
@@ -165,47 +185,44 @@ for key, ys in centers.items():
             line(51, position, 55, position, "#647D90", 0.85)
         line(55, y, 61, y, "#647D90", 0.85)
     pair(68, y, int(r["matched_fp"]), int(r["shuffled_fp"]), 1500, colors, 90)
-line(1, 128, 397, 128, "#8AA2B0", 0.55)
+line(1, 386, 397, 386, "#8AA2B0", 0.55)
 colors = ("#087667", "#7744A3")
-header(113, "b", "GC subsets, fine-tuned DNABERT-2", "Lower GC half", "Upper GC half", colors)
-axes(96, 16, ("Negative loss, FPR (%)", "Reference gain, FPR (%)"), [range(4), range(4)], True)
+header(373, "b", "GC subsets, fine-tuned DNABERT-2", "Lower GC half", "Upper GC half", colors)
+axes(359, 292, ("Negative loss, FPR (%)", "Reference gain, FPR (%)"), [range(4), range(4)], True)
 for i, (model, split, seed) in enumerate(runs[:5]):
-    y = 82 - 15 * i
+    y = 347 - 12 * i
     label(2, y - 2.6, f"B  {split}/{seed[1:]}")
     for x, score in ((72, "loss"), (253, "gain")):
         pair(x, y, gc[split, seed, score, "low"], gc[split, seed, score, "high"], 90, colors)
-c.translate(0,-128)
-line(0,127,398,127)
+line(0, 275, 398, 275)
 colors = (blue, orange)
-header(113, "c", "Reference gain, split 1234", "Chr22 calibration", "Chr21 calibration", colors)
-axes(96, 16, ("DNABERT-2, FPR (%)", "NT 250M, FPR (%)"), [range(4), range(4)], True)
-transfer = {(r["model"],r["seed"]):int(r["fp"]) for r in rows("transfer")
+header(261, "c", "Reference gain on inserts", "Chr22 calibration", "Chr21 calibration", colors)
+axes(247, 198, ("DNABERT-2, FPR (%)", "NT 250M, FPR (%)"), [range(4), range(4)], True)
+transfer = {(r["model"],r["seed"]):r for r in rows("transfer")
             if r["calibration"]=="chr21" and r["score"]=="gain" and r["rank_from_top"]=="30"}
 assert len(transfer)==6
 for i in range(3):
-    y=76-25*i
+    y=233-14*i
     label(2,y-2.6,f"1234 / {i}")
     for x,m,e in ((72,"B","150"),(253,"N","50")):
         seed=f"s{i}"
         a=scores[(m,"1234",seed,e,"gain","2971","matched")]["fp"]
-        b=transfer[m,seed]
-        pair(x,y,a,b,90,colors)
-        label(x+130*a/90-(12 if 30 < a < 40 else 5),y-2.4,a,"right",col=blue,s=7)
-        label(x+130*b/90+5,y-2.4,b,col=orange,s=7)
-c.translate(0,-109)
-line(0,108,398,108)
-label(2,94,"d",bold=True,s=10)
-label(15,94,"Change in reference-gain FPR (Chr21 minus Chr22, percentage points)",bold=True,s=9)
-label(2,79,"Split / seed",s=8.4)
+        assert transfer[m,seed]["epoch"] == e and transfer[m,seed]["train_test"] == "phased"
+        b=int(transfer[m,seed]["fp"])
+        counts(x,y,a,b,90)
+line(0,181,398,181)
+label(2,167,"d",bold=True,s=10)
+label(15,167,"Change in reference-gain FPR (Chr21 minus Chr22, percentage points)",bold=True,s=9)
+label(2,153,"Split / seed",s=8.4)
 limits = {(r["model"],r["seed"]): r for r in rows("paired_limits") if r["endpoint"]=="fp"}
 for x,m,title in [(72,"B","DNABERT-2"),(253,"N","NT 250M")]:
-    label(x+65,79,title,"center",s=8.4)
+    label(x+65,153,title,"center",s=8.4)
     for t in (-1,0,1,2):
         mark=x+(t+1)*39
-        line(mark,15,mark,73,ink if t==0 else gray,0.8)
-        label(mark,4,t,"center")
+        line(mark,104,mark,147,ink if t==0 else gray,0.8)
+        label(mark,94,t,"center")
     for i in range(3):
-        y=64-20*i
+        y=139-14*i
         if m=="B":
             label(2,y-2.6,f"1234 / {i}")
         row=limits[m,f"s{i}"]
@@ -214,6 +231,38 @@ for x,m,title in [(72,"B","DNABERT-2"),(253,"N","NT 250M")]:
         for u in (a,b):
             line(u,y-3,u,y+3,blue,1.1)
         dot(p,y,ink)
+if show_comparison:
+    data = json.loads(natural.read_text(encoding="utf-8"))
+    assert data["model"] == "DNABERT-2" and data["test_chr"] == 22
+    assert data["n_cal"] == 3000 and data["nominal_fpr"] == .01
+    continuous = [r for r in data["estimates"] if r["epoch"] == 150 and r["score"] == "gain"]
+    assert sorted(r["seed"] for r in continuous) == [0, 1, 2]
+    line(0, 86, 398, 86)
+    header(72, "e", "Reference gain, DNABERT-2 at epoch 150",
+           "Chr22 calibration", "Chr21 calibration", colors)
+    label(2, 58, "Experiment", s=8.4)
+    label(2, 41.5, "Inserts")
+    label(2, 22.5, "Continuous")
+    for x, title, maximum, tick, field, ix in [
+        (72, "False positives per 3,000", 90, 15, "fp", 1),
+        (253, "Detections per 50", 50, 10, "tp", 0),
+    ]:
+        label(x+65, 58, title, "center", s=8.4)
+        for v in range(0, maximum+1, tick):
+            mark = x + 130 * v / maximum
+            if field == "fp" and v == 30:
+                c.setDash(2.5, 2)
+                line(mark, 17, mark, 52, "#51697B", .8)
+                c.setDash()
+            else:
+                line(mark, 17, mark, 52)
+            label(mark, 7, v, "center")
+        local = median(scores["B", "1234", f"s{i}", "150", "gain", "2971", "matched"][field]
+                       for i in range(3))
+        external = median(int(transfer["B", f"s{i}"][field]) for i in range(3))
+        counts(x, 44, local, external, maximum)
+        counts(x, 25, median(r["chr22"][ix] for r in continuous),
+               median(r["chr21"][ix] for r in continuous), maximum)
 c.save()
 c = start("course", 213)
 label(123,202,"Chromosome 22  /  DNABERT-2  /  five runs","center",bold=True,s=9)

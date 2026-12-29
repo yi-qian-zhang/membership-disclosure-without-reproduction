@@ -29,6 +29,19 @@ python -m paired_audit.common.tables
 python -m paired_audit.common.draw
 ```
 
+### Calibration transfer in continuous windows
+
+Figure 1c uses reference gain on phased chr22 inserts (split 1234). Shuffling bases in calibration records alone raised the median false positive count from 23 to 484. Figures 1d and 5e keep both panels phased and change the calibration chromosome. All counts below use reference gain at nominal 1% FPR.
+
+At epoch 150, each DNABERT-2 experiment keeps chr22 tests and model weights fixed. Moving from chr22 to chr21 calibration increased median false positives from 23 to 61 for inserts and reduced them from 29 to 17 for continuous windows. Median detections changed from 24 to 32 and from 48 to 45, respectively. Each median covers three seeds, with 50 members and 3,000 test nonmembers per seed. The experiments differ in loci, training corpus, carrier sampling and flanks.
+
+In continuous windows, reference gain gave fewer false positives for all 12 seed and epoch pairs. All four 95% intervals for the mean FPR change include zero. The [aggregate](paired_audit/continuous/aggregate.json) contains counts and paired percentile limits for both scores, plus a pretrained baseline. The following offline commands check the counts against the original chr22 results, print the medians and export Table A35 as CSV. The [local replay](#replaying-continuous-window-transfer) recomputes the intervals from scores.
+
+```bash
+python -m paired_audit.continuous.check
+python -m paired_audit.continuous.intervals
+```
+
 ### Additional checks on fixed scores
 
 At nominal 1% FPR, `gc_null.csv` compares high minus low GC false positives against the 95th percentile of the absolute difference for 4,000 random complementary splits of the same 3,000 calibration negatives (1,500 per half, seed 20261224). The absolute gap exceeds this reference in five of five runs for negative loss and two for gain. The runs share negatives. The comparison cannot isolate a causal effect of GC.
@@ -196,6 +209,29 @@ unset AUDIT_TABLES PANEL_OUT
 * `bpe` and `nt` cover 24 independent fits on 19 and 21, three continuous-window fits, three mixed-flank fits, six complementary allele fits and four transfer sources per model. DNABERT-2 warms up for 10% of updates. NT uses a constant rate. For fixed loci on chr22, restore all placements of 96 eligible records out of 150 together and evaluate the same 39 eligible single copies in fresh hosts. In seed order the original and mixed TP counts are 21/21/21 and 16/15/13 (`flanks.csv`, A32a). At epoch 50 on 19 and 21 the paired shuffled minus phased changes span +44 to +58 percentage points for DNABERT-2 and −4 to +10 for NT (A32b).
 * `export` reads completed private caches without new model calls. It replaces the nine extension CSVs under `$AUDIT_WORK/tables`. A31 reports mean TP alongside mean absolute FP error for both scores. The weighted strategies use features of all 3,000 target calibration records. For A32c, `clusters.csv` gives percentage-point limits from 2,000 paired draws per chr22 DNABERT-2 fit, resampling 1 Mb blocks (`by_block=1`) or selected carriers (0) across the three groups together. Each draw refits both thresholds. The two grouping schemes are separate.
 * Use a fresh private workspace if inputs or software change. Keep the whole `extensions/` working tree private, including sequence panels, coordinates, scores and fitted weights. Only the fixed aggregate columns are intended for sharing. Offline checks reproduce the reported summaries from the distributed tables. Independent training may vary with hardware and library versions.
+
+### Replaying continuous-window transfer
+
+After the extension workflow, keep its environment variables and three continuous chr22 fits. Start in the repository root with one visible GPU. Use `all --plan` to preview the steps. The stages `panels`, `score` and `compare` also run separately. Only `score` needs a GPU.
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+export AUDIT_TABLES="$AUDIT_WORK/tables" PANEL_OUT="$AUDIT_WORK/figures"
+python -m paired_audit.continuous.run all
+python -m paired_audit.continuous.check --data "$AUDIT_TABLES"
+python -m paired_audit.continuous.intervals --input "$AUDIT_TABLES/continuous/aggregate.json"
+python -I paired_audit/draw.py
+deactivate
+unset AUDIT_TABLES PANEL_OUT
+```
+
+1. Rebuild and verify the chr22 split above. Use the same filters, random seed and carrier partition on chr21. Exclude both orientations of center matches anywhere in the chr22 training rows or among chr22 nonmember centers. Take the first 3,000 eligible chr21 calibration windows.
+2. Score the middle 96 nt with both 96 nt flanks intact, before fine-tuning and at epochs 15, 50, 80 and 150 for seeds 0–2. Reuse all chr22 scores. Set each threshold to the 30th largest calibration score and count strict exceedances.
+3. Subtract the chr22-calibrated rates from the chr21-calibrated rates. Resample selected carriers 5,000 times (seed 12292026) in three groups, members, test nonmembers and the union of calibration carriers. The two calibration sets share 622 carriers. Each draw preserves their pairing and uses the same multiplicities across fits. Refit each threshold at ascending rank ceil(0.99 × (n + 1)) for the resampled size n. Take percentiles after averaging seed differences within each draw. Validation checks the 25 count pairs and independently expands the draws for mean reference gain at epochs 50 and 150.
+
+Keep `$AUDIT_WORK/extensions/continuous` private, including carrier keys and per-window scores. Only the aggregate goes under `tables/continuous`. With a custom `AUDIT_TABLES`, Figure 5e appears once that directory contains its own continuous aggregate.
 
 ### Replaying the common schedule
 
