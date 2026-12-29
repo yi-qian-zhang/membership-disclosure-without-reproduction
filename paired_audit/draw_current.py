@@ -1,6 +1,7 @@
 """Regenerate the three quantitative figures from aggregate data only.
 
-Run from the repository root or pass --data ROOT. Use --out to change the
+Use the released layout (default or --data ROOT) or supply all three local
+paths with --tables, --common and --figure-data. Use --out to change the
 destination and --preview DIR for PDF rendering checks with PyMuPDF.
 To match the manuscript, install Arial or set ARIAL_DIR to its font directory.
 Use --font "DejaVu Sans" for the font bundled with Matplotlib.
@@ -8,6 +9,7 @@ Use --font "DejaVu Sans" for the font bundled with Matplotlib.
 from argparse import ArgumentParser
 from collections import defaultdict
 import csv
+from dataclasses import dataclass
 from itertools import product
 import json
 import os
@@ -23,14 +25,47 @@ from matplotlib.lines import Line2D
 from matplotlib.text import Text
 
 
-PROJECT = next((p for p in Path(__file__).resolve().parents
-                if (p / "paired_audit/scores.csv").is_file()), Path.cwd())
+PROJECT = Path(__file__).resolve().parents[1]
 WIDTH = 468
 BLUE, ORANGE = "#1262AB", "#C84F0D"
 PURPLE, TEAL = "#5B429D", "#007D72"
 MODELS = {"B": ("DNABERT-2", BLUE, "o"), "N": ("NT 250M", ORANGE, "s")}
 SIZES = (100, 250, 500, 1000, 2000, 3000)
 ARMS = {"phased": "Phased", "dinuc": "Dinucleotide shuffle", "shuffle": "Base shuffle"}
+
+
+@dataclass(frozen=True)
+class Inputs:
+    tables: Path
+    common: Path
+    figure_data: Path
+
+
+def parse_inputs(parser):
+    """Resolve one complete layout for both drawing and aggregate checks."""
+    parser.add_argument("--data", type=Path, help="Root of a release-layout tree (default: this checkout)")
+    parser.add_argument("--tables", type=Path, help="Paired export directory, including continuous/aggregate.json")
+    parser.add_argument("--common", type=Path, help="Directory produced by paired_audit.common.run collect")
+    parser.add_argument("--figure-data", type=Path, help="CSV produced by pilot2.export_figure_data")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("Run without -O to enable the aggregate checks.")
+    paths = (args.tables, args.common, args.figure_data)
+    if any(paths):
+        if args.data or not all(paths):
+            parser.error("Supply --tables, --common and --figure-data together, without --data.")
+        inputs = Inputs(*paths)
+    else:
+        root = args.data or PROJECT
+        audit = root / "paired_audit"
+        inputs = Inputs(audit, audit / "common/aggregates", root / "results/figure_data.csv")
+    required = (inputs.common / "trajectory.csv", inputs.figure_data,
+                *(inputs.tables / name for name in
+                  ("scores.csv", "sources.csv", "local_size.csv", "continuous/aggregate.json")))
+    missing = [str(path) for path in required if not path.is_file()]
+    if missing:
+        parser.error("Missing figure inputs\n" + "\n".join(missing))
+    return args, inputs
 
 
 def style(family="Arial"):
@@ -54,41 +89,37 @@ def rows(path):
         return list(csv.DictReader(src))
 
 
-def common(root):
-    path = root / "results/controls_1228/trajectory.csv"
-    if not path.exists():
-        path = root / "paired_audit/common/aggregates/trajectory.csv"
+def common(inputs):
+    path = inputs.common / "trajectory.csv"
     data = defaultdict(dict)
     for r in rows(path):
-        if r["epoch"] != "50" or r["score"] != "gain":
+        if r["epoch"] != "50" or r["score"] not in ("gain", "loss"):
             continue
         train, calib = r["train_test"], r["calibration"]
         for experiment, match in enumerate((train == "phased", train == calib)):
             if not match:
                 continue
             pair = int(r["chrom"]), int(r["seed"])
-            group = data[experiment, r["model"], calib]
+            group = data[experiment, r["model"], calib, r["score"]]
             assert pair not in group
             group[pair] = (int(r["fp"]) / 30, int(r["tp"]) * 2)
-    assert len(data) == 12
+    assert set(data) == set(product((0, 1), MODELS, ARMS, ("gain", "loss")))
     for group in data.values():
         assert set(group) == set(product([19, 21], range(3)))
     return data
 
 
-def continuous_data(root):
-    path = root / "results/continuous_transfer_1229/aggregate.json"
-    if not path.exists():
-        path = root / "paired_audit/continuous/aggregate.json"
+def continuous_data(inputs):
+    path = inputs.tables / "continuous/aggregate.json"
     j = json.loads(path.read_text(encoding="utf-8"))
     assert (j["model"], j["test_chr"], j["n_cal"], j["order"]) == (
         "DNABERT-2", 22, 3000, "[TP / 50, FP / 3000]")
     return j
 
 
-def calibration(root):
-    audit = root / "paired_audit"
-    j = continuous_data(root)
+def calibration(inputs):
+    audit = inputs.tables
+    j = continuous_data(inputs)
     results = defaultdict(list)
     cont = [r for r in j["estimates"] if r["epoch"] == 150 and r["score"] == "gain"]
     assert sorted(r["seed"] for r in cont) == [0, 1, 2]
@@ -131,9 +162,9 @@ def calibration(root):
     return results, curves
 
 
-def continuous_changes(root, data):
+def continuous_changes(inputs, data):
     """Use carrier bootstrap intervals for mean paired differences, in pp."""
-    j = continuous_data(root)
+    j = continuous_data(inputs)
     assert j["delta"] == "chr21 minus chr22 calibration, percentage points"
     assert j["bootstrap"]["unit"] == "selected carrier"
     out = []
@@ -147,22 +178,27 @@ def continuous_changes(root, data):
     return out
 
 
-def recovery(root):
-    series = defaultdict(list)
-    for r in rows(root / "results/figure_data.csv"):
+def recovery(inputs):
+    series = defaultdict(dict)
+    for r in rows(inputs.figure_data):
         if (r["group"], r["tier"]) != ("kcurve300", "16") or r["epoch"] == "final":
             continue
-        assert (r["window"], r["objective"], r["evaluation_endpoint"], r["n_probes"]) == (
-            "300", "ar", "hidden48", "100")
+        assert (r["window"], r["data"], r["objective"], r["evaluation_endpoint"], r["n_probes"]) == (
+            "300", "synthetic", "ar", "hidden48", "100")
         key = r["host"], r["tokenizer"], int(r["seed"])
-        series[key].append((float(r["heldout_bits_per_nt"]), float(r["exact_rate"])))
+        epoch = int(r["epoch"])
+        assert epoch not in series[key], ("Duplicate snapshot", key, epoch)
+        loss, rate = float(r["heldout_bits_per_nt"]), float(r["exact_rate"])
+        assert 0 < loss < float("inf") and 0 <= rate <= 1
+        series[key][epoch] = loss, rate
+    for key in product(("train", "fresh"), ("char", "2mer", "3mer", "4mer", "5mer", "6mer"), range(3)):
+        assert set(series[key]) == {1, 2, 3, 5, 8, 12, 20, 30}, ("Incomplete kcurve300 sweep", key)
     target = 2.40
     output = defaultdict(list)
     for host, seed in product(("train", "fresh"), range(3)):
-        assert max(x for x, y in series[host, "char", seed]) < target
+        assert max(x for x, y in series[host, "char", seed].values()) < target
         for k in range(2, 7):
-            pts = sorted(series[host, f"{k}mer", seed])
-            assert len(pts) == 8
+            pts = sorted(series[host, f"{k}mer", seed].values())
             # Interpolate within each seed on held-out loss, as in figures_privacy.py.
             for (x, y), (a, b) in zip(pts, pts[1:]):
                 if x <= target <= a:
@@ -196,16 +232,58 @@ def key(fig, x, y, text, color, marker=None, dashed=False):
     label(fig, x + 13, y, text, align="left")
 
 
+def score_contrast(fig, data):
+    """Pair thresholds on the same phased test scores within each fit."""
+    label(fig, WIDTH / 2, 87, "(c)  FPR increase from phased to dinucleotide-shuffle calibration"
+          " (percentage points)", 10, bold=True)
+    for y, name in ((58, "Mean"), (41, "chr19"), (23, "chr21")):
+        label(fig, 84, y, name, align="right")
+    for col, (score, name) in enumerate((("gain", "Reference gain"), ("loss", "Negative loss"))):
+        x = 99 + 193 * col
+        ax = frame(fig, x, 14, 161, 50)
+        label(fig, x + 80.5, 73, name, bold=True)
+        ax.spines[["left", "bottom"]].set_visible(False)
+        ax.set_xlim(0, 50)
+        ax.set_xticks(range(0, 51, 10))
+        ax.tick_params(axis="x", length=0, pad=4)
+        ax.set_ylim(14, 64)
+        ax.set_yticks([])
+        ax.grid(axis="x")
+        changes = {}
+        for m in MODELS:
+            phased = data[0, m, "phased", score]
+            shuffled = data[0, m, "dinuc", score]
+            changes[m] = {p: shuffled[p][0] - phased[p][0] for p in phased}
+        for pair in [None, *product((19, 21), range(3))]:
+            if pair is None:
+                y = 58
+                values = [mean(v.values()) for v in changes.values()]
+            else:
+                chrom, seed = pair
+                y = (41 if chrom == 19 else 23) + (1 - seed) * 5
+                values = [v[pair] for v in changes.values()]
+            ax.plot(values, (y, y), color="#767676", lw=1.2 if pair is None else .7)
+            for v, (_, color, marker) in zip(values, MODELS.values()):
+                ax.plot(v, y, marker=marker, color=color, ms=5 if pair is None else 3,
+                        markeredgewidth=0)
+                if pair is None:
+                    left = v == min(values)
+                    ax.annotate(f"{v:+.2f}", (v, y), xytext=(-6 if left else 6, 0),
+                                textcoords="offset points", ha="right" if left else "left",
+                                va="center", bbox=dict(fc="white", ec="none", pad=0))
+
+
 def design(data):
-    fig = figure(256)
-    key(fig, 25, 245, *MODELS["B"])
-    key(fig, 108, 245, *MODELS["N"])
-    label(fig, 222, 245, "Mean and range across six chromosome–seed pairs", align="left")
+    fig = figure(316)
+    key(fig, 14, 307, *MODELS["B"])
+    key(fig, 100, 307, *MODELS["N"])
+    label(fig, 459, 307, "Reference gain · Mean and range across six chromosome–seed pairs",
+          align="right")
     for col, title in enumerate(("Calibration only", "Training, testing and calibration")):
         x = 94 + 193 * col
-        label(fig, x + 81, 225, f"({chr(97 + col)})  {title}", 10, bold=True)
-        for metric, base in enumerate((136, 21)):
-            ax = frame(fig, x, base, 143, 78)
+        label(fig, x + 81, 289, f"({chr(97 + col)})  {title}", 10, bold=True)
+        for metric, base in enumerate((209, 114)):
+            ax = frame(fig, x, base, 143, 69)
             ax.spines[["left", "bottom"]].set_visible(False)
             ax.set_ylim(-.52, 2.52)
             ax.set_yticks([])
@@ -226,14 +304,15 @@ def design(data):
                     ax.text(-.07, 2 - row, name, transform=ax.get_yaxis_transform(),
                             ha="right", va="center", fontsize=9.2)
                 for j, (m, (_, color, marker)) in enumerate(MODELS.items()):
-                    values = [r[metric] for r in data[col, m, arm].values()]
+                    values = [r[metric] for r in data[col, m, arm, "gain"].values()]
                     y = 2 - row + (.215 if not j else -.215)
                     ax.plot([min(values), max(values)], [y, y], color=color, lw=1.5, clip_on=False)
                     ax.plot(mean(values), y, marker=marker, ms=5, color=color, clip_on=False)
                     ax.text(1.21, y, f"{mean(values):.{2 - metric}f}", fontsize=9,
                             transform=ax.get_yaxis_transform(), ha="right", va="center")
-    label(fig, 4, 224, "FPR (%, log scale)", align="left", bold=True)
-    label(fig, 4, 109, "Detection rate (%)", align="left", bold=True)
+    label(fig, 4, 289, "FPR (%, log scale)", align="left", bold=True)
+    label(fig, 4, 189, "Detection rate (%)", align="left", bold=True)
+    score_contrast(fig, data)
     return fig
 
 
@@ -357,17 +436,16 @@ def verify(path, preview):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=PROJECT)
     parser.add_argument("--out", type=Path, default=Path("reproduced/figures"))
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--font", choices=("Arial", "Liberation Sans", "DejaVu Sans"), default="Arial")
-    args = parser.parse_args()
+    args, inputs = parse_inputs(parser)
     args.out.mkdir(parents=True, exist_ok=True)
     style(args.font)
-    data, curves = calibration(args.data)
-    for name, plot in (("design", design(common(args.data))),
-                       ("slots", slots(recovery(args.data))),
-                       ("transfer", transfer(data, curves, continuous_changes(args.data, data)))):
+    data, curves = calibration(inputs)
+    for name, plot in (("design", design(common(inputs))),
+                       ("slots", slots(recovery(inputs))),
+                       ("transfer", transfer(data, curves, continuous_changes(inputs, data)))):
         output = args.out / f"{name}.pdf"
         if args.font == "DejaVu Sans":
             # Fit the wider glyphs of Matplotlib's bundled font to the same panels.

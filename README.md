@@ -24,8 +24,8 @@ For the paper typography, omit `--font "DejaVu Sans"` and install Arial or set `
 
 | Current result | Released inputs | What to check |
 | --- | --- | --- |
-| Membership and recovery | [Scores](paired_audit/scores.csv), [beam overlap](paired_audit/beam_overlap.csv), [replications](paired_audit/replications.csv) | At nominal 1% FPR on phased chr22 inserts in fresh hosts, DNABERT-2 detects a median 24 of 50 single-copy members by reference gain at epoch 150. The one target found by beam search across widths 4 and 16 does not cross the detection threshold. |
-| Figure 2 · `design.pdf` | [Common schedule](paired_audit/common/aggregates/) | Across chr19 and chr21 with three seeds each, changing only calibration to dinucleotide shuffles raises mean reference-gain FPR at epoch 50 from 0.92% to 9.00% in DNABERT-2 and 0.79% to 25.91% in NT 250M. At the latest checkpoint within 5% of each phased fit’s minimum genomic loss (epochs 30 and 20, respectively), the corresponding changes are 0.96% to 10.36% and 0.69% to 31.24%. The FPR increases in all 12 early-checkpoint pairs. |
+| Membership and recovery | [Scores](paired_audit/scores.csv), [beam counts](paired_audit/beam.csv), [beam overlap](paired_audit/beam_overlap.csv), [replications](paired_audit/replications.csv) | At nominal 1% FPR on phased chr22 inserts in fresh hosts, DNABERT-2 detects 24, 24, 23, 23 and 26 of 50 single-copy members by reference gain at epoch 150 (median 24 across five fits). The same target appears in both beam lists at widths 4 and 16. It is the only single-copy hit and does not cross the detection threshold. |
+| Figure 2 · `design.pdf` | [Common schedule](paired_audit/common/aggregates/) | Across chr19 and chr21 with three seeds each, changing only calibration to dinucleotide shuffles raises mean reference-gain FPR at epoch 50 from 0.92% to 9.00% in DNABERT-2 and 0.79% to 25.91% in NT 250M. The paired increases average 8.08 and 25.12 percentage points for gain, and 37.67 and 28.84 for negative loss, respectively. At the latest checkpoint within 5% of each phased fit’s minimum genomic loss (epochs 30 and 20, respectively), the corresponding gain FPRs rise from 0.96% to 10.36% and 0.69% to 31.24%. The FPR increases in all 12 early-checkpoint pairs. Across all six chromosome and seed pairs, NT has the larger FPR increase for gain and DNABERT-2 for negative loss. The same ordering holds for the joint and 5% rules, which reuse the fits. At epoch 50 the paired TPR changes (DNABERT-2, NT) average +35.00 and +30.67 points for gain and +63.33 and +36.00 for negative loss. |
 | Figure 3 · `transfer.pdf` | [Sources](paired_audit/sources.csv), [local subsets](paired_audit/local_size.csv), [continuous windows](paired_audit/continuous/aggregate.json) | At epoch 150 with chr22 tests fixed, changing calibration from chr22 to chr21 raises median false positives from 23 to 61 on DNABERT-2 inserts. In separate continuous-window fits the median falls from 29 to 17. The mean paired FPR change for continuous windows is −0.433 percentage points (95% carrier bootstrap interval −1.023 to +0.011). The local comparison measures distance from 30 false positives at every size. At 250 calibration records the finite-sample rate under exchangeability without ties is 2/251. |
 | Figure 4 · `slots.pdf` | [Synthetic tokenization sweep](results/figure_data.csv) | For sixteen-copy records at 2.40 bits/nt, mean recovery rises from 0% with 2-mers to 91.92% with 6-mers in the original host. In fresh hosts, means for 2–6-mers are 0%, 0%, 0.31%, 0.19% and 0.33%. Each seed uses 100 records in 300-base windows. We interpolate between losses bracketing 2.40 within each seed, excluding the duplicate final snapshot, then average before rounding. |
 
@@ -33,7 +33,7 @@ Figure 1 is a schematic. Its chr19 example uses DNABERT-2, epoch 150, seed 0. Ke
 
 ### Sensitivity checks
 
-The [aggregate reports](paired_audit/audit_1229/) cover three questions. The two `--check` commands compare the 72 original detection and false positive pairs in `halves.json` with the transfer table and verify the GC diagnostics and point estimates in `gc_bootstrap.json`. Reconstructing the panels for `balance19.json` and `balance21.json`, rerunning random splits and estimating bootstrap intervals require the private inputs below.
+The [aggregate reports](paired_audit/audit_1229/) cover the three questions below and [the sequence controls](#sequence-controls-at-fixed-thresholds). The two `--check` commands compare the 72 original detection and false positive pairs in `halves.json` with the transfer table and verify the GC diagnostics and point estimates in `gc_bootstrap.json`. Reconstructing the panels for `balance19.json` and `balance21.json`, rerunning random splits and estimating bootstrap intervals require the private inputs below.
 
 - **Do calibration and test roles matter?** On phased chr22 split 1234, all nine NT reference-gain false positive counts exceed 30 at nominal 1% FPR (epochs 15, 30 and 50, three seeds). Exchanging the two panels puts all nine below 30. At epoch 50 the counts change from 48, 44, 35 to 16, 25, 23. The same 2,000 random partitions of 6,000 nonmembers apply to both models, all epochs and all seeds. All nine NT counts exceed 30 together in 323 draws and fall below it together in 385. These frequencies describe split sensitivity with scores fixed.
 - **How comparable are the panels?** Of the selected carriers for the 50 single-copy members, 33 of 50 distinct carriers on chr19 and 38 of 49 on chr21 also contribute test nonmembers. The largest absolute standardized mean differences between members and test nonmembers are 0.20 for GC count on chr19 and 0.29 for ALT base count on chr21. The denominator is the square root of the mean of the two sample variances. The five features are GC count, anchor allele count, SNV sites, ALT bases and the entropy of overlapping trinucleotides in a 96-base sequence.
@@ -41,7 +41,7 @@ The [aggregate reports](paired_audit/audit_1229/) cover three questions. The two
 
 ### Recompute from private inputs
 
-Follow the [base reconstruction](#local-reconstruction-with-public-inputs), [transfer and NT stages](#chromosome-and-population-transfer-matched-epochs-and-nt-pairing) and [extension workflow through export](#run-the-extensions-from-local-inputs) below, in order. Keep `GLMEXT_DATA` and `AUDIT_WORK` outside the checkout. The three checks reuse those private panels and score caches on CPU. For Figure 2 and the continuous-window contrasts in Figure 3, the [common schedule](#replaying-the-common-schedule) and [continuous transfer](#replaying-continuous-window-transfer) have separate replay steps.
+Follow the [base reconstruction](#local-reconstruction-with-public-inputs), [transfer and NT stages](#chromosome-and-population-transfer-matched-epochs-and-nt-pairing) and [extension workflow through export](#run-the-extensions-from-local-inputs) below, in order. Keep `GLMEXT_DATA` and `AUDIT_WORK` outside the checkout. These three checks reuse those private panels and score caches on CPU. For Figure 2 and the continuous-window contrasts in Figure 3, the [common schedule](#replaying-the-common-schedule) and [continuous transfer](#replaying-continuous-window-transfer) have separate replay steps.
 
 ```bash
 set -euo pipefail
@@ -62,6 +62,67 @@ deactivate
 ```
 
 The balance check reconstructs the training, validation and evaluation windows and verifies them against each saved phased panel before computing summaries. Keep the entire workspace private. This audit releases aggregate results and analysis code. It excludes manuscript sources, editable artwork, reconstructed panels, sample identities, per-record scores and fitted weights. See [release boundaries](#release-boundaries-and-interpretation) for the scope of earlier revisions.
+
+### Sequence controls at fixed thresholds
+
+Run after the panel reconstruction above. The [five aggregate reports](paired_audit/audit_1229/) named `tail_*.json` give true and false positive counts on 50 single-copy inserts and 3,000 external test nonmembers. Each fit calibrates on all 3,000 other nonmembers, using strict exceedance of ascending ranks 2,971 and 2,998. The chr22 panels reuse nonmembers and vary the member split. No genomic model scores enter these controls.
+
+- `sequence` uses GC count, longest homopolymer, distinct triplet count, triplet entropy and 16 dinucleotide counts in the 96-base record. `sequence_ac` adds the anchor alternate allele count from the call set.
+- `auxiliary` fits on 50 four-copy records counted once each and 50 unused internal controls. `crossfit` partitions the single-copy and external test labels into five record folds (seed 12292026), trains on four and sums counts on the held-out fifth across folds. This second diagnostic requires labeled examples. Each fit standardizes on its training records, assigning unit weight per positive and equal total weight to each class, and fits ridge regression with penalty 10.
+- At nominal 1%, sequence-only auxiliary fits detect 1, 0 and 2 members on chr22 splits 1234, 2345 and 3456, with 36, 30 and 29 false positives. Cross-fitting detects 0, 0 and 1 with 24, 35 and 30 false positives. At nominal 0.1% both sequence-only procedures detect zero members on all five panels.
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+OUT="$AUDIT_WORK/tables/audit_1229"
+for c in 19 21 22; do
+  python -m paired_audit.sequence_tail --chrom "$c" --out "$OUT/tail_${c}_1234.json"
+done
+for s in 2345 3456; do
+  python -m paired_audit.sequence_tail --chrom 22 --split "$s" --out "$OUT/tail_22_${s}.json"
+done
+deactivate
+```
+
+### Draw Figures 2–4 from local runs
+
+Complete the [common schedule](#replaying-the-common-schedule) through `collect` for Figure 2. For Figure 3, `extension_run export` already writes `sources.csv` and `local_size.csv` beside the base `scores.csv` in `$AUDIT_WORK/tables`. Run [continuous transfer](#replaying-continuous-window-transfer) to add `continuous/aggregate.json`.
+
+Figure 4 uses 18 separate synthetic fits. Run the loop on one visible GPU in a fresh directory, or skip the loop if those scored snapshots already exist. Pass the **parent** of `kcurve300` to the exporter so the CSV keeps the group name.
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+SYN="$AUDIT_WORK/synthetic"
+for token in char 2mer 3mer 4mer 5mer 6mer; do
+  for seed in 0 1 2; do
+    PILOT2_WINDOW=300 python -m pilot2.run_pilot --tokenizer "$token" --objective ar \
+      --seed "$seed" --gpu 0 --out "$SYN/kcurve300" --epochs 30 --tiers 1,4,16 \
+      --probe_offset random --probes_per_tier 100 --n_nonmember 100 \
+      --save_epochs 1,2,3,5,8,12,20,30 --score_snapshots
+  done
+done
+python -m pilot2.export_figure_data --root "$SYN" --out "$AUDIT_WORK/figure_data.csv"
+deactivate
+```
+
+From the repository root, pass all three paths together. The following CPU commands use only these local exports. Missing inputs stop the run. Omitting all three options selects the released files, even when `AUDIT_WORK` is set. Use `--data ROOT` only for a complete copy of the release layout.
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+python -m pip install "matplotlib==3.9.2"
+inputs=(--tables "$AUDIT_WORK/tables" --common "$AUDIT_WORK/extensions/common"
+        --figure-data "$AUDIT_WORK/figure_data.csv")
+python -m paired_audit.draw_current "${inputs[@]}" --font "DejaVu Sans" \
+  --out "$AUDIT_WORK/figures/current"
+deactivate
+```
+
+For an optional comparison with the published numbers, run `python -m paired_audit.check_current "${inputs[@]}"` before `deactivate`. This also reads `selected.csv` from the common schedule, the local beam, replication and transfer tables, and the four JSON reports from [the sensitivity checks](#recompute-from-private-inputs). A new fit can differ and fail this comparison. Drawing is independent of the comparison. The checker also verifies the five sequence reports if any are present in the local audit folder. The default release check requires all five.
 
 ---
 
@@ -149,7 +210,7 @@ Run the offline block above with `AUDIT_TABLES` unset. `extended.py` checks nine
 1. **Within-chromosome fits** (Table 2, Figure 2, A28, `replications.csv`). For chr19 and chr21 separately, use the corresponding GRCh38 FASTA and phased VCF. Use the phased SNV filters in `paired_audit.records.strict_records` directly, skipping the original chr22-specific exclusions around historical loci, with 11,500 candidate windows, spacing ≥1,000 nt and seed 1228 for sampling and phased reconstruction. Deduplicate across strands. From the first 6,400 records, permute the first 400 and take 200, then permute the next 6,000 (NumPy default RNG 1234). Assign 50 per tier in order 1, 4, 16, 0, then 3,000 for calibration and 3,000 for testing. Shuffle nonoverlapping 288 nt hosts with the same RNG and allocate 6,050/200/6,200 to training/validation/evaluation. Draw evaluation offsets then insertion offsets uniformly from 0 through 192. Insert into the last 1,050 training hosts. Shuffle each record once with a separate generator seeded 12222026 for the second construction. Reject nonmember matches on either strand. Fit both constructions with seeds 0–2, 15% masking, learning rate 2e-5. Evaluate B at epochs 15/50/80/150 and N at 50. At the final epoch also swap only the calibration records. Use strict exceedance of the 30th largest calibration score.
 2. **Continuous windows** (Figure 4a, A29, `replications.csv`, `natural_loss.csv`). On chr22 apply those strict filters directly across 288 nt for 24,000 candidates. Deduplicate the central 96 nt across strands. Hash the string `release1` concatenated with the selected carrier ID with SHA-256, reduce the digest as a big-endian integer modulo 100 and assign 0–46 to training/validation, 47–72 to calibration and 73–99 to test. Take 6,050 training rows and the next 200 for validation. Screen both strands for central matches anywhere in training before taking 3,000 per nonmember group. Score the first 50 training centers and both nonmember groups in their original flanks. A29 also reports a separate allele control (`reciprocal.csv`) on chr22 split 1234. Use `default_rng(1227).permutation(50) < 25` and its complement for the ALT assignments across two fits per seed. Compare ALT and REF with 95 bases supplied.
 3. **Transfer** (A30–A31, `sources.csv`). Repeat the chr21 source protocol for chromosomes 18–20, leaving chr22 hosts and tests unchanged. Count negatives above the source threshold both before and after fitting. For weighting, bin GC counts at 34, 43 and 53, subdivide by allele count (1 vs 2–5), then by whether entropy of the 94 overlapping triplets exceeds the target calibration median. For each partition, weight by target/source stratum frequency and take the first sorted score reaching cumulative weight 2,971.
-4. **Local calibration** (Figure 4b, A31, `local_size.csv`). On split 1234 reset the generator to 1228 for each model, seed and score. In order 100, 250, 500, 1,000, 2,000 and 3,000, take 1,000 subsets without replacement per size. Use ascending order ceil(0.99 × (n + 1)) and average the absolute deviation from 30 false positives over draws and seeds. External means give equal weight to four sources and three seeds. After both original model workflows finish, run `python -m paired_audit.local_curve > "$AUDIT_WORK/local_size.csv"` in the NumPy environment with the private cache paths still set.
+4. **Local calibration** (Figure 4b, A31, `local_size.csv`). On split 1234 reset the generator to 1228 for each model, seed and score. In order 100, 250, 500, 1,000, 2,000 and 3,000, take 1,000 subsets without replacement per size. Use ascending order ceil(0.99 × (n + 1)) and average the absolute deviation from 30 false positives over draws and seeds. External means give equal weight to four sources and three seeds. The extension export writes `$AUDIT_WORK/tables/local_size.csv`. To check it separately from the same private caches, run `python -m paired_audit.local_curve > "$AUDIT_WORK/local_size.csv"` and compare the two files.
 5. **Checkpoint selection** (`budget.csv`, `probe.csv`, `scores.csv`). For each of five chr22 B runs, choose the latest of epochs 15/30/80/150 within 0/5/10/20/50% of that run’s minimum measured loss. Join detection counts and frozen-probe MCC by split, seed and epoch. The offline check recomputes each selection.
 6. **Utility at matched epochs** (Figure 2c, A32b). Join the 48 rows of `insertion_loss.csv` to matched B rows of `replications.csv` by chromosome, training construction, seed and epoch. Divide each loss by that fit's minimum over epochs 15/50/80/150 and subtract one. Allowances of 5% and 10% select epochs 15 and 50. At epoch 50, excess loss spans 7.05%–8.29%. Twice the shuffled minus phased TP count within chromosome and seed gives 44–58 percentage points. Use `natural_loss.csv` separately for continuous chr22 windows. The original chr22 inserts have epoch 30 as their second measurement.
 7. **Preference switches** (Figure 4c, A29). The 12 rows of `reciprocal.csv` cover three seeds and four epochs. Let x and y be ALT minus REF margins under ALT and REF training at a locus. `increased` counts x > y, `to_alt` counts y < 0 < x and `to_ref` counts x < 0 < y. Either margin equal to zero counts as `tied` and excludes a switch. At epoch 150, 23/28/24 loci switch toward ALT and none toward REF. The figure shows column medians. Keep per-locus scores private.

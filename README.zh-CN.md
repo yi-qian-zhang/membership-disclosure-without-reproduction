@@ -24,8 +24,8 @@ python -m paired_audit.draw_current --font "DejaVu Sans" --out reproduced/figure
 
 | 当前结果 | 公开输入 | 核对要点 |
 | --- | --- | --- |
-| 成员检出与恢复 | [评分汇总](paired_audit/scores.csv)、[束搜索重叠](paired_audit/beam_overlap.csv)、[重复实验](paired_audit/replications.csv) | 名义误报率为 1% 时，DNABERT-2 第 150 轮在 chr22 新宿主的定相植入组以参考增益检出 50 条单拷贝成员中的 24 条（中位数）。宽度 4 和 16 的束搜索列表合计仅命中一个目标，该目标未超过检出阈值。 |
-| 图 2 · `design.pdf` | [统一训练日程](paired_audit/common/aggregates/) | chr19 和 chr21 各用三个种子。固定定相模型和测试记录，改用保留双核苷酸计数的打乱记录校准，第 50 轮的平均参考增益误报率从 0.92% 升至 9.00%（DNABERT-2），从 0.79% 升至 25.91%（NT 250M）。每次定相拟合选取基因组损失较最低值上升不超过 5% 的最晚检查点时（分别为第 30 和 20 轮），两组分别从 0.96% 升至 10.36%、从 0.69% 升至 31.24%。早期检查点的 12 个配对中，误报率均上升。 |
+| 成员检出与恢复 | [评分汇总](paired_audit/scores.csv)、[束搜索计数](paired_audit/beam.csv)、[束搜索重叠](paired_audit/beam_overlap.csv)、[重复实验](paired_audit/replications.csv) | 名义误报率为 1% 时，DNABERT-2 第 150 轮在 chr22 新宿主的定相植入组以参考增益检出 50 条单拷贝成员中的 24、24、23、23、26 条（五次拟合的中位数为 24）。宽度 4 和 16 的束搜索列表仅命中同一条单拷贝记录，该记录未超过检出阈值。 |
+| 图 2 · `design.pdf` | [统一训练日程](paired_audit/common/aggregates/) | chr19 和 chr21 各用三个种子。固定定相模型和测试记录，改用保留双核苷酸计数的打乱记录校准，第 50 轮的平均参考增益误报率从 0.92% 升至 9.00%（DNABERT-2），从 0.79% 升至 25.91%（NT 250M）。按两个模型的上述顺序，参考增益的配对平均增幅为 8.08 和 25.12 个百分点，负损失为 37.67 和 28.84 个百分点。每次定相拟合选取基因组损失较最低值上升不超过 5% 的最晚检查点时（分别为第 30 和 20 轮），两组的参考增益误报率分别从 0.96% 升至 10.36%、从 0.69% 升至 31.24%。较早检查点的 12 个配对中，误报率均上升。 在全部六个染色体和种子配对中，参考增益的误报率增幅在 NT 更大，负损失则在 DNABERT-2 更大。联合选点和 5% 规则复用这些拟合，排序一致。第 50 轮检出率的平均增幅按 DNABERT-2、NT 排列，参考增益为 35.00、30.67 个百分点，负损失为 63.33、36.00 个百分点。 |
 | 图 3 · `transfer.pdf` | [外部来源](paired_audit/sources.csv)、[本地子集](paired_audit/local_size.csv)、[连续窗口](paired_audit/continuous/aggregate.json) | 第 150 轮固定 chr22 测试，将校准来源从 chr22 切换到 chr21，DNABERT-2 植入组的误报中位数从 23 升到 61。独立训练的连续窗口组从 29 降至 17。连续窗口的配对平均误报率变化为 −0.433 个百分点，按携带者重抽的 95% 区间为 [−1.023, +0.011]。本地校准在每个样本量下都计算与 30 次误报的距离。校准集有 250 条时，在可交换且无并列条件下，有限样本误报率为 2/251。 |
 | 图 4 · `slots.pdf` | [合成分词实验](results/figure_data.csv) | 16 拷贝、2.40 bits/nt 条件下，原宿主的平均恢复率从 2-mer 的 0% 升至 6-mer 的 91.92%。新宿主中，2–6-mer 分别为 0%、0%、0.31%、0.19%、0.33%。每个种子在 300 nt 窗口里评估 100 条记录，剔除重复的末轮快照后，在夹住 2.40 的两个损失值之间逐种子插值，取平均后再舍入。 |
 
@@ -33,7 +33,7 @@ python -m paired_audit.draw_current --font "DejaVu Sans" --out reproduced/figure
 
 ### 敏感性核查
 
-[汇总报告](paired_audit/audit_1229/)覆盖以下三个问题。两条 `--check` 命令分别将 `halves.json` 中原划分的 72 组检出与误报计数对照迁移表，并核对 `gc_bootstrap.json` 的 GC 权重诊断和点估计。重建 `balance19.json` 和 `balance21.json` 对应的面板、重做随机分半和估计重抽区间需要下文的私有输入。
+[汇总报告](paired_audit/audit_1229/)覆盖以下三个问题和[序列特征对照](#固定阈值下的序列特征对照)。两条 `--check` 命令分别将 `halves.json` 中原划分的 72 组检出与误报计数对照迁移表，并核对 `gc_bootstrap.json` 的 GC 权重诊断和点估计。重建 `balance19.json` 和 `balance21.json` 对应的面板、重做随机分半和估计重抽区间需要下文的私有输入。
 
 - **交换校准集和测试集会怎样？** 在 chr22 定相组的划分 1234 上，名义误报率为 1% 时，NT 参考增益在第 15、30、50 轮和三个种子的九个误报计数都高于 30。互换后九个都低于 30。第 50 轮三个种子的计数从 48、44、35 变为 16、25、23。将 6,000 条非成员随机分半 2,000 次，两个模型、各轮次和各种子共用每次划分。NT 九个计数同时高于 30 出现 323 次，同时低于 30 出现 385 次。这些频次反映固定评分对划分的敏感性。
 - **不同记录是否共享携带者？** 50 条单拷贝成员来自 chr19 的 50 名选定携带者和 chr21 的 49 名选定携带者，其中分别有 33 和 38 人也提供了测试非成员记录。成员和测试非成员之间，绝对标准化均值差最大的是 chr19 的 GC 个数（0.20）和 chr21 的 ALT 碱基个数（0.29）。分母为两组样本方差的平均值再开方。五项特征分别为 96 个碱基内的 GC 个数、锚点等位基因计数、SNV 位点数、ALT 碱基个数和重叠三联体的熵。
@@ -62,6 +62,67 @@ deactivate
 ```
 
 平衡性检查会重建训练、验证和评估窗口，并逐一校对已保存的定相面板，然后再统计。完整工作目录仅存本地。本轮公开汇总和分析代码，排除论文源文件、可编辑图件、重建面板、样本身份、逐条分数和微调权重。早期版本的情况见[发布范围](#release-boundaries)。
+
+### 固定阈值下的序列特征对照
+
+先完成上面的面板重建。[五份汇总](paired_audit/audit_1229/)中的 `tail_*.json` 记录 50 条单拷贝成员和 3,000 条外部测试非成员上的检出与误报数。每次拟合都用另 3,000 条非成员校准，分数严格高于升序第 2,971 或 2,998 项才计为阳性。chr22 的三次划分共用非成员，成员集合变化。这些对照不读取基因组模型评分。
+
+- `sequence` 使用 96 个碱基内的 GC 计数、最长同聚物长度、不同三联体数、三联体熵和 16 个二核苷酸计数。`sequence_ac` 另加变异数据提供的锚点替代等位基因计数。
+- `auxiliary` 以 50 条四拷贝记录和 50 条内部未训练对照拟合，每条只计一次。`crossfit` 将单拷贝成员和外部测试非成员按记录分五折（种子 12292026），使用其余四折的标签拟合，汇总五个留出折的检出和误报数。该诊断需要有标签的样本。每次仅在拟合记录上标准化并做岭回归，正例权重为 1，两类总权重相等，惩罚系数为 10。
+- 名义误报率 1% 时，纯序列独立拟合在 chr22 的 1234、2345、3456 三个划分分别检出 1、0、2 条，误报 36、30、29 条。交叉拟合检出 0、0、1 条，误报 24、35、30 条。名义误报率 0.1% 时，两种纯序列对照在五个面板均未检出成员。
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+OUT="$AUDIT_WORK/tables/audit_1229"
+for c in 19 21 22; do
+  python -m paired_audit.sequence_tail --chrom "$c" --out "$OUT/tail_${c}_1234.json"
+done
+for s in 2345 3456; do
+  python -m paired_audit.sequence_tail --chrom 22 --split "$s" --out "$OUT/tail_22_${s}.json"
+done
+deactivate
+```
+
+### 用本地重跑结果绘制图 2–4
+
+图 2 需要将[统一日程重跑](#统一日程重跑)执行到 `collect`。图 3 的 `sources.csv` 和 `local_size.csv` 已由 `extension_run export` 写入 `$AUDIT_WORK/tables`，与基础流程的 `scores.csv` 同目录。再执行[连续窗口迁移重跑](#连续窗口迁移重跑)，生成 `continuous/aggregate.json`。
+
+图 4 使用 18 次独立的合成数据拟合。用一张可见 GPU 在新目录中执行以下循环。已有这些检查点的评分文件时可跳过循环。导出时将 `--root` 指向 `kcurve300` 的**父目录**，以便 CSV 保留实验组名。
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+SYN="$AUDIT_WORK/synthetic"
+for token in char 2mer 3mer 4mer 5mer 6mer; do
+  for seed in 0 1 2; do
+    PILOT2_WINDOW=300 python -m pilot2.run_pilot --tokenizer "$token" --objective ar \
+      --seed "$seed" --gpu 0 --out "$SYN/kcurve300" --epochs 30 --tiers 1,4,16 \
+      --probe_offset random --probes_per_tier 100 --n_nonmember 100 \
+      --save_epochs 1,2,3,5,8,12,20,30 --score_snapshots
+  done
+done
+python -m pilot2.export_figure_data --root "$SYN" --out "$AUDIT_WORK/figure_data.csv"
+deactivate
+```
+
+在仓库根目录同时指定以下三个路径。绘图只读取指定的本地汇总，缺少输入会直接报错。省略三个选项时，即使设置了 `AUDIT_WORK`，程序仍读取公开汇总。`--data ROOT` 仅适用于完整保留发布版目录结构的副本。
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+python -m pip install "matplotlib==3.9.2"
+inputs=(--tables "$AUDIT_WORK/tables" --common "$AUDIT_WORK/extensions/common"
+        --figure-data "$AUDIT_WORK/figure_data.csv")
+python -m paired_audit.draw_current "${inputs[@]}" --font "DejaVu Sans" \
+  --out "$AUDIT_WORK/figures/current"
+deactivate
+```
+
+如需对照论文数值，在 `deactivate` 前执行 `python -m paired_audit.check_current "${inputs[@]}"`。此检查还会读取统一日程的 `selected.csv`、本地束搜索、重复实验和迁移表，以及[敏感性核查](#从私有输入重新计算)导出的四个 JSON。独立训练的数值可能有差异，导致对照检查未通过。绘图可独立完成。 若本地审计目录中已有任一份序列对照汇总，检查器还会核对全部五份。默认发布版检查要求五份齐全。
 
 ---
 
@@ -149,7 +210,7 @@ chr19 上 DNABERT-2 种子 0 的两种设置都检出 48/50 条成员。训练�
 1. **同染色体重训**（表 2、图 2、A28，`replications.csv`）。分别使用 chr19、chr21 的 GRCh38 FASTA 和定相 VCF。直接调用 `paired_audit.records.strict_records` 的定相 SNV 筛选，跳过原 chr22 流程中对历史位点邻域的排除，候选 11,500 条，间距至少 1,000 nt，抽样及定相重建用种子 1228。双链去重后取前 6,400 条，以 NumPy 默认随机数生成器 1234 打乱前 400 条取 200，再打乱后 6,000 条。按 1、4、16、0 拷贝各 50 条分组，接着校准、测试各 3,000 条。继续打乱不重叠的 288 nt 宿主，按训练、验证、评价分配 6,050、200、6,200 条。先抽评价偏移再抽植入偏移，范围 0 到 192，植入最后 1,050 条训练宿主。另一构造用独立种子 12222026 逐条打乱一次。检查非成员在训练集中双链均无匹配。各用种子 0–2、15% 掩码、学习率 2e-5。B 评估第 15/50/80/150 轮，N 评估第 50 轮。末轮另做仅互换校准样本的对照，计入严格高于第 30 大校准分数的记录。
 2. **连续窗口**（图 4a、A29，`replications.csv`、`natural_loss.csv`）。chr22 用 24,000 条候选，对整段 288 nt 作定相筛选，按中心 96 nt 双链去重。`release1` 拼接选定携带者 ID 后取 SHA-256，以大端整数模 100，0–46 用于训练和验证、47–72 校准、73–99 测试。训练取前 6,050 条，验证取之后 200 条。排除中心在训练集中任意位置正反匹配的非成员后，各取 3,000 条。训练前 50 条及非成员都保留原侧翼评分。A29 另列 chr22 划分 1234 的独立等位基因对照（`reciprocal.csv`）。每个种子用 `default_rng(1227).permutation(50) < 25` 及其补集分配两次训练的 ALT，在给定其余 95 个碱基时比较 ALT 和 REF。
 3. **阈值迁移**（A30–A31，`sources.csv`）。按 chr21 的来源构造法分别处理 chr18–20，保持 chr22 宿主和测试集不变，分别统计微调前后误报。加权时按 GC 个数 34、43、53 分箱，再按等位基因计数 1 与 2–5 分层，最后按 94 个重叠三联体的熵是否高于目标校准中位数分层。各方案用目标频率除以来源频率加权，升序累计至 2,971 取阈值。
-4. **本地校准**（图 4b、A31，`local_size.csv`）。划分 1234 中每个模型、种子、评分组合重置随机种子 1228。依次按 100、250、500、1,000、2,000、3,000 条各无放回抽样 1,000 次。升序取第 ceil(0.99 × (n + 1)) 位，先计算误报数与 30 的绝对差，再跨抽样和种子取均值。外部对照按四个来源和三个种子等权。原两种模型流程完成后保留私有缓存环境变量，在 NumPy 环境执行 `python -m paired_audit.local_curve > "$AUDIT_WORK/local_size.csv"`。
+4. **本地校准**（图 4b、A31，`local_size.csv`）。划分 1234 中每个模型、种子、评分组合重置随机种子 1228。依次按 100、250、500、1,000、2,000、3,000 条各无放回抽样 1,000 次。升序取第 ceil(0.99 × (n + 1)) 位，先计算误报数与 30 的绝对差，再跨抽样和种子取均值。外部对照按四个来源和三个种子等权。扩展导出会写入 `$AUDIT_WORK/tables/local_size.csv`。如需用同一套私有缓存单独核对，可执行 `python -m paired_audit.local_curve > "$AUDIT_WORK/local_size.csv"` 后比较两份文件。
 5. **检查点选择**（`budget.csv`、`probe.csv`、`scores.csv`）。chr22 的五次 B 运行分别在 15/30/80/150 轮中，取损失相对该次最低值升幅在 0/5/10/20/50% 以内的最晚轮次，按划分、种子和轮次匹配检出数与冻结探针 MCC。离线检查会重算每次选择。
 6. **同轮次效用与检出**（图 2c、A32b）。将 `insertion_loss.csv` 的 48 行按染色体、训练构造、种子和轮次与 `replications.csv` 的 B 模型匹配校准行连接。对每个拟合，以第 15/50/80/150 轮中最低的留出损失为分母，计算相对升幅。5% 和 10% 允许值分别选中第 15 和 50 轮。第 50 轮的升幅为 7.05%–8.29%，同染色体同种子检出率差为 2 ×（打乱 TP − 定相 TP），即 44–58 个百分点。连续 chr22 窗口用 `natural_loss.csv` 单独计算。原 chr22 植入组的第二个检查点是第 30 轮。
 7. **偏好翻转**（图 4c、A29）。用 `reciprocal.csv` 中 12 行汇总核对三个种子和四个轮次。对每个位点，x、y 分别为训练 ALT、训练 REF 时的 ALT 减 REF 分差。`increased` 统计 x > y，`to_alt` 和 `to_ref` 分别要求 y < 0 < x 和 x < 0 < y。任一分差等于零计入 `tied`，不计为翻转。第 150 轮三个种子中 23/28/24 个位点翻向 ALT，反向均为零。图示各列中位数，逐位点分数留在本地。
