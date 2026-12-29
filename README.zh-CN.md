@@ -1,10 +1,73 @@
-# 基因组语言模型的成员隐私审计与校准
+# Measuring Privacy Leakage in Genomic Language Models Across Sequence Representations and Audit Protocols
 
 [English](README.md) | **简体中文**
 
-当前长稿为 *Record Construction and Calibration Shape Membership Privacy Audits of Genomic Language Models*。早期排序与分词实验的[核心结果](#核心结果)和[复现命令](#quick-start)保留在下半部分。“早期研究”之后的图表编号沿用原稿。
+## 当前版本的审计与复现
+
+在给定误报率（FPR）下，基因组语言模型能识别多少成员记录？它又能多大程度上恢复被隐藏的序列？我们分别考察校准集如何改变判定阈值，以及分词和上下文如何影响序列恢复。
+
+[离线核对汇总](#离线核对汇总) · [从私有输入重新计算](#从私有输入重新计算) · [配对审计流程](#配对审计) · [早期排名实验](#核心结果)
+
+### 离线核对汇总
+
+在仓库根目录使用 Python 3.10 及以上版本，保持断言开启。安装 NumPy 和 Matplotlib 后，以下命令只读取公开汇总，无需 GPU、模型权重或基因组数据。
+
+```bash
+python -m pip install numpy matplotlib
+python -m paired_audit.check_current
+python -m paired_audit.audit_halves_1229 --check paired_audit/audit_1229/halves.json --transfer paired_audit/transfer.csv
+python -m paired_audit.audit_gc_1229 --check paired_audit/audit_1229/gc_bootstrap.json --sources paired_audit/sources.csv
+python -m paired_audit.draw_current --font "DejaVu Sans" --out reproduced/figures
+```
+
+如需使用论文中的 Arial 字体，安装 Arial 或将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录，并去掉 `--font "DejaVu Sans"`。使用 Matplotlib 自带的 DejaVu Sans 时，程序会缩小标签以适应同一面板。
+
+| 当前结果 | 公开输入 | 核对要点 |
+| --- | --- | --- |
+| 成员检出与恢复 | [评分汇总](paired_audit/scores.csv)、[束搜索重叠](paired_audit/beam_overlap.csv)、[重复实验](paired_audit/replications.csv) | 名义误报率为 1% 时，DNABERT-2 第 150 轮在 chr22 新宿主的定相植入组以参考增益检出 50 条单拷贝成员中的 24 条（中位数）。宽度 4 和 16 的束搜索列表合计仅命中一个目标，该目标未超过检出阈值。 |
+| 图 2 · `design.pdf` | [统一训练日程](paired_audit/common/aggregates/) | chr19 和 chr21 各用三个种子。固定定相模型和测试记录，改用保留双核苷酸计数的打乱记录校准，第 50 轮的平均参考增益误报率从 0.92% 升至 9.00%（DNABERT-2），从 0.79% 升至 25.91%（NT 250M）。每次定相拟合选取基因组损失较最低值上升不超过 5% 的最晚检查点时（分别为第 30 和 20 轮），两组分别从 0.96% 升至 10.36%、从 0.69% 升至 31.24%。早期检查点的 12 个配对中，误报率均上升。 |
+| 图 3 · `transfer.pdf` | [外部来源](paired_audit/sources.csv)、[本地子集](paired_audit/local_size.csv)、[连续窗口](paired_audit/continuous/aggregate.json) | 第 150 轮固定 chr22 测试，将校准来源从 chr22 切换到 chr21，DNABERT-2 植入组的误报中位数从 23 升到 61。独立训练的连续窗口组从 29 降至 17。连续窗口的配对平均误报率变化为 −0.433 个百分点，按携带者重抽的 95% 区间为 [−1.023, +0.011]。本地校准在每个样本量下都计算与 30 次误报的距离。校准集有 250 条时，在可交换且无并列条件下，有限样本误报率为 2/251。 |
+| 图 4 · `slots.pdf` | [合成分词实验](results/figure_data.csv) | 16 拷贝、2.40 bits/nt 条件下，原宿主的平均恢复率从 2-mer 的 0% 升至 6-mer 的 91.92%。新宿主中，2–6-mer 分别为 0%、0%、0.31%、0.19%、0.33%。每个种子在 300 nt 窗口里评估 100 条记录，剔除重复的末轮快照后，在夹住 2.40 的两个损失值之间逐种子插值，取平均后再舍入。 |
+
+图 1 为示意图。chr19 的例子取 DNABERT-2 第 150 轮、种子 0。固定定相测试和模型权重，仅改用按碱基打乱的校准记录，50 条成员中的检出数从 21 增至 48，3,000 条非成员中的误报数从 30 增至 585。另一次全流程使用打乱记录的拟合检出 48 条，误报 36 条。合成实验使用独立训练的下一词元预测模型。
+
+### 敏感性核查
+
+[汇总报告](paired_audit/audit_1229/)覆盖以下三个问题。两条 `--check` 命令分别将 `halves.json` 中原划分的 72 组检出与误报计数对照迁移表，并核对 `gc_bootstrap.json` 的 GC 权重诊断和点估计。重建 `balance19.json` 和 `balance21.json` 对应的面板、重做随机分半和估计重抽区间需要下文的私有输入。
+
+- **交换校准集和测试集会怎样？** 在 chr22 定相组的划分 1234 上，名义误报率为 1% 时，NT 参考增益在第 15、30、50 轮和三个种子的九个误报计数都高于 30。互换后九个都低于 30。第 50 轮三个种子的计数从 48、44、35 变为 16、25、23。将 6,000 条非成员随机分半 2,000 次，两个模型、各轮次和各种子共用每次划分。NT 九个计数同时高于 30 出现 323 次，同时低于 30 出现 385 次。这些频次反映固定评分对划分的敏感性。
+- **不同记录是否共享携带者？** 50 条单拷贝成员来自 chr19 的 50 名选定携带者和 chr21 的 49 名选定携带者，其中分别有 33 和 38 人也提供了测试非成员记录。成员和测试非成员之间，绝对标准化均值差最大的是 chr19 的 GC 个数（0.20）和 chr21 的 ALT 碱基个数（0.29）。分母为两组样本方差的平均值再开方。五项特征分别为 96 个碱基内的 GC 个数、锚点等位基因计数、SNV 位点数、ALT 碱基个数和重叠三联体的熵。
+- **GC 重加权能否改善迁移？** 对于 chr22 参考增益，按四个外部来源和三个种子取平均后，与 30 次误报的平均绝对偏差在 DNABERT-2 中增加 2.75 次（95% 区间 [−2.50, +7.00]），在 NT 中减少 16.08 次（带符号差的区间 [−21.50, −0.75]）。区间固定已训练模型，按记录配对重抽 2,000 次。外部各来源的四个 GC 层均有样本。每个来源有 3,000 条，最小有效样本量为 1,834，最大权重为 3.16。
+
+### 从私有输入重新计算
+
+依次完成下文的[基础重建](#从公开输入在本地重做)、[迁移与 NT 步骤](#paired-transfer)和[扩展实验直至导出](#从本地输入运行扩展实验)。`GLMEXT_DATA` 和 `AUDIT_WORK` 均放在仓库外。以下三项核查在 CPU 上复用私有面板与评分缓存。要重跑图 2 和图 3 的连续窗口对比，请分别参照[统一日程重跑](#统一日程重跑)和[连续窗口迁移重跑](#连续窗口迁移重跑)。
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+OUT="$AUDIT_WORK/tables/audit_1229"
+mkdir -p "$OUT"
+for k in 19 21; do
+  python -m paired_audit.audit_balance_1229 --chrom "$k" \
+    --human "$GLMEXT_DATA/human" --panel "$AUDIT_WORK/extensions/${k}_phased.npz" \
+    --out "$OUT/balance${k}.json"
+done
+python -m paired_audit.audit_halves_1229 --work "$AUDIT_WORK" \
+  --draws 2000 --seed 20261229 --out "$OUT/halves.json"
+python -m paired_audit.audit_gc_1229 --work "$AUDIT_WORK" \
+  --draws 2000 --seed 12292026 --out "$OUT/gc_bootstrap.json"
+deactivate
+```
+
+平衡性检查会重建训练、验证和评估窗口，并逐一校对已保存的定相面板，然后再统计。完整工作目录仅存本地。本轮公开汇总和分析代码，排除论文源文件、可编辑图件、重建面板、样本身份、逐条分数和微调权重。早期版本的情况见[发布范围](#release-boundaries)。
+
+---
 
 ## 配对审计
+
+**旧版图表编号与共用重建流程。** 本节记录上一版配对审计长稿。这里的图表编号和旧绘图命令均对应上一版。重建步骤仍为当前分析提供输入。重绘当前图 2–4 请使用[当前命令](#离线核对汇总)。
 
 在 chr22 上，名义误报率 1% 时，DNABERT-2 在新窗口中用参考增益检出 **23–26/50** 条单拷贝定相记录，第 15 轮仅为 0–2/50，第 150 轮达到上述范围。每条记录只打乱一次，在训练、校准和测试中固定使用对应的排列时，第 150 轮检出 **48–49/50**。固定定相模型与测试集，**只打乱校准记录**，负损失的实测误报率升到 37.9–40.7%。这两项比较分别衡量记录构造与阈值选择。早期的 18–26% 是候选集内的排名第一比例。
 
@@ -60,7 +123,7 @@ python -I paired_audit/extended.py --draw
 
 检查脚本读取 27 份 CSV 共 716 行，重算比例、配对差值与固定阈值下的二项区间，并核对各表之间的关系。AUROC 和重抽区间端点来自汇总，重算需要本地逐条分数。图 5、6 默认写到 `paired_audit/figures/` 中的 `calibration.pdf` 和 `course.pdf`，可用 `PANEL_OUT` 指定目录。将 `ARIAL_DIR` 指向含 `arial.ttf` 和 `arialbd.ttf` 的目录可复现原字体，也支持 Liberation Sans 和 DejaVu Sans。公开版不包含示意图编辑源文件及论文源码。
 
-| 长稿位置 | [汇总输入](paired_audit/) | 口径 |
+| 上一版配对审计长稿 | [汇总输入](paired_audit/) | 口径 |
 | --- | --- | --- |
 | 表 1，图 5–6 | `scores.csv`、`pretrained.csv`、`gc.csv`、`probe.csv` | B 为 DNABERT-2，N 为 NT 250M。都用定相记录训练与测试，shuffled 仅改变校准。 |
 | 表 3、A18、A22–A23 | `cross.csv`、`paired.csv`、`reversed.csv` | 行对应训练与测试共同采用的记录构造，列对应校准构造。同一行的 AUROC 不随阈值改变。互换两批非成员后重新拟合阈值。 |
@@ -143,6 +206,7 @@ python -I paired_audit/check.py --base-only --data "$AUDIT_WORK/tables"
 deactivate
 ```
 
+<a id="paired-transfer"></a>
 ### 跨染色体与人群校准、轮次对齐和 NT 配对
 
 上一步导出基础 24 表。完整复现还需以下步骤。在同一终端保留路径变量，在 `$GLMEXT_DATA/human` 放入 IGSR 的 `ALL.chr21.GRCh38.phased.vcf.gz`、对应 GRCh38 的 `chr21.fa`、1000 Genomes Phase 3 的 `integrated_call_samples_v3.20130502.ALL.panel`。请用独立的私有工作目录，不要上传缓存、个体标签、模型或逐条输出。换输入时使用新目录。
@@ -171,7 +235,7 @@ deactivate
 
 `transfer.csv` 对应表 3c、图 5c 与表 A25。划分 1234，模型种子 0–2，训练与测试保持同一构造。chr22 指定相，chr21 只替换校准序列。第 30/3 大阈值对应名义 1%/0.1%，严格超过才计入，TP 分母 50，FP 分母 3000。NT 定相训练结果来自 `scores.csv`。`population.csv` 对应表 A26，按选中携带者的超人群标签分层。每个方向等量校准，固定目标组测试，重复 1000 次。分位数只反映校准抽样波动。
 
-导出前需完成所有阶段，目标目录为空。将 `AUDIT_TABLES` 指向该目录即可用自己的结果绘图。浮点计算与软件版本可能影响分数，分别带与不带 `--data` 运行检查脚本即可比较两组结果。
+完成基础阶段后，用 `paired_audit.export` 将表格导出到空目录。保留这些表格，再用 `paired_audit.transfer_export` 向同一目录新增 `transfer.csv` 和 `population.csv`，两个文件名都不能已被占用。将 `AUDIT_TABLES` 指向该目录即可用自己的结果绘图。浮点计算与软件版本可能影响分数，分别带与不带 `--data` 运行检查脚本即可比较两组结果。
 
 如果已有完整本地缓存，保留 `GLMEXT_DATA` 和 `AUDIT_WORK` 环境变量，在 BPE 环境中运行 `python -m paired_audit.diagnostic_counts`，再用新的空目录执行上面的导出和检查命令。这条路径读取已保存的分数、记录信息和 22 号染色体参考序列，无需调用模型。脚本只将计数和汇总写入 `$AUDIT_WORK/diagnostics/diagnostic_counts.json`。导出器从配对审计和 NT 汇总中读取微调前的校准计数。只使用公开汇总时，参见[离线复核](#用汇总数据离线复核)。
 
@@ -270,7 +334,11 @@ deactivate
 
 已发布汇总含 1,512 行轨迹、288 行匹配结果、288 行配对差、6 行共同效用支撑。P/D/S 对应 phased、dinuc、shuffle。增益与负损失分别记为 gain、loss。人口汇总 JSON 的 fp、tp、delta_pp 依次记录各指标的均值和 2.5、50、97.5 分位。每组从选定携带者互斥的两半分别抽 250 条，1,000 次有效划分。TP 使用原 50 条成员，不能解释为群体特异检出率。逐条分数、序列、成员归属、权重和中间输出只保存在私有目录。
 
+---
+
 ## 早期研究
+
+以下图表编号和[快速开始](#quick-start)中的命令对应早期排序与分词研究。当前论文请使用[离线核对汇总与绘图命令](#离线核对汇总)。
 
 论文 *Membership Disclosure without Sequence Reproduction:
 Privacy Leakage from Fine-Tuned Genomic Language Models* 的代码与测量结果。
@@ -285,10 +353,10 @@ Privacy Leakage from Fine-Tuned Genomic Language Models* 的代码与测量结�
 | DNABERT-2，chr22，单拷贝记录 | 未见窗口中的 rank-1 比例 **18–26%**；匹配对照 **0%** | 最终检查点、三个训练种子、每种子 50 条记录、100 个其他候选 |
 | 受控合成 canary | 2-mer / 6-mer 精确恢复率 **0% / 92%** | 原训练窗口（own-window）中的前缀解码，植入十六次，匹配 held-out loss **2.40 bits/nt** |
 
-在已报告的 DNABERT-2 单拷贝评估中，两种被测解码器都未精确恢复隐藏的 48 nt 目标，
-但两者评估的检查点范围不同。这不是所有模型都零恢复：另一组 NT 实验的单拷贝恢复率
-为 8%（250M）和 12–18%（500M）。候选排名**不是个人身份识别，也不是经过低假阳性率校准的成员推断**。
-不同训练种子使用相同记录；背景损失匹配不意味着目标可预测性相同，也不能证明 token 槽位数是唯一机制。
+早期 DNABERT-2 排名研究中，两种解码器在各自评估的检查点均未精确恢复单拷贝记录中隐藏的 48 nt。
+独立的 NT 实验中，单拷贝恢复率为 8%（250M）和 12–18%（500M）。排名衡量序列在候选集中的位置。
+[当前审计](#当前版本的审计与复现)在一组非成员上确定判定阈值，再用另一组非成员测量误报。
+不同训练种子共用记录。即使背景损失匹配，目标可预测性和嵌入表规模仍可变化。
 
 ## 目录
 
@@ -333,7 +401,7 @@ Figure 1 是作者制作的示意图；定量图表的生成程序仍在仓库�
 <a id="provenance"></a>
 ## 图表来源与生成口径
 
-`figures_main10` 生成正文两张定量图。Figure 1 通过 Microsoft PowerPoint 导出，
+`figures_main10` 生成早期研究的两张定量图。该研究的 Figure 1 通过 Microsoft PowerPoint 导出，
 其中训练终点的 surprise 数值来自 `results/kcurve_per_nt.json`。
 `results/figure_data.csv` 提供主要轨迹，其余 JSON/Markdown 测量报告提供补充表格数据，
 详见[测量结果说明](results/README.md)。

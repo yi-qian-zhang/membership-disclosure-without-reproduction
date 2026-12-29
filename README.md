@@ -1,10 +1,73 @@
-# Calibrating membership audits for genomic language models
+# Measuring Privacy Leakage in Genomic Language Models Across Sequence Representations and Audit Protocols
 
 **English** | [简体中文](README.zh-CN.md)
 
-This repository supports *Record Construction and Calibration Shape Membership Privacy Audits of Genomic Language Models*. For the earlier ranking and tokenization study, jump to [original results](#main-findings) or [its reproduction commands](#quick-start-regenerate-figures-and-tables). Table and figure numbers below the original study heading refer to that study.
+## Current audit
+
+How many members does a genomic language model recognize at a given false positive rate (FPR)? How often can it recover a hidden sequence? We vary the records used to set the threshold, then test recovery under different tokenizations and contexts.
+
+[Check the aggregates](#check-the-aggregates) · [Recompute from private inputs](#recompute-from-private-inputs) · [Paired audit workflows](#paired-audit) · [Earlier ranking experiments](#main-findings)
+
+### Check the aggregates
+
+Run from the repository root with Python 3.10+ and assertions enabled. With NumPy and Matplotlib installed, these commands use only the released files. They require no GPU, model weights or genome downloads.
+
+```bash
+python -m pip install numpy matplotlib
+python -m paired_audit.check_current
+python -m paired_audit.audit_halves_1229 --check paired_audit/audit_1229/halves.json --transfer paired_audit/transfer.csv
+python -m paired_audit.audit_gc_1229 --check paired_audit/audit_1229/gc_bootstrap.json --sources paired_audit/sources.csv
+python -m paired_audit.draw_current --font "DejaVu Sans" --out reproduced/figures
+```
+
+For the paper typography, omit `--font "DejaVu Sans"` and install Arial or set `ARIAL_DIR` to a directory containing `arial.ttf` and `arialbd.ttf`. The bundled DejaVu Sans option uses smaller labels to fit the same panels.
+
+| Current result | Released inputs | What to check |
+| --- | --- | --- |
+| Membership and recovery | [Scores](paired_audit/scores.csv), [beam overlap](paired_audit/beam_overlap.csv), [replications](paired_audit/replications.csv) | At nominal 1% FPR on phased chr22 inserts in fresh hosts, DNABERT-2 detects a median 24 of 50 single-copy members by reference gain at epoch 150. The one target found by beam search across widths 4 and 16 does not cross the detection threshold. |
+| Figure 2 · `design.pdf` | [Common schedule](paired_audit/common/aggregates/) | Across chr19 and chr21 with three seeds each, changing only calibration to dinucleotide shuffles raises mean reference-gain FPR at epoch 50 from 0.92% to 9.00% in DNABERT-2 and 0.79% to 25.91% in NT 250M. At the latest checkpoint within 5% of each phased fit’s minimum genomic loss (epochs 30 and 20, respectively), the corresponding changes are 0.96% to 10.36% and 0.69% to 31.24%. The FPR increases in all 12 early-checkpoint pairs. |
+| Figure 3 · `transfer.pdf` | [Sources](paired_audit/sources.csv), [local subsets](paired_audit/local_size.csv), [continuous windows](paired_audit/continuous/aggregate.json) | At epoch 150 with chr22 tests fixed, changing calibration from chr22 to chr21 raises median false positives from 23 to 61 on DNABERT-2 inserts. In separate continuous-window fits the median falls from 29 to 17. The mean paired FPR change for continuous windows is −0.433 percentage points (95% carrier bootstrap interval −1.023 to +0.011). The local comparison measures distance from 30 false positives at every size. At 250 calibration records the finite-sample rate under exchangeability without ties is 2/251. |
+| Figure 4 · `slots.pdf` | [Synthetic tokenization sweep](results/figure_data.csv) | For sixteen-copy records at 2.40 bits/nt, mean recovery rises from 0% with 2-mers to 91.92% with 6-mers in the original host. In fresh hosts, means for 2–6-mers are 0%, 0%, 0.31%, 0.19% and 0.33%. Each seed uses 100 records in 300-base windows. We interpolate between losses bracketing 2.40 within each seed, excluding the duplicate final snapshot, then average before rounding. |
+
+Figure 1 is a schematic. Its chr19 example uses DNABERT-2, epoch 150, seed 0. Keeping phased tests and weights fixed, a switch to base-shuffled calibration changes detections from 21 to 48 of 50 and false positives from 30 to 585 of 3,000. A separate fit with shuffling throughout yields 48 detections and 36 false positives. The synthetic comparison uses an independent next-token model.
+
+### Sensitivity checks
+
+The [aggregate reports](paired_audit/audit_1229/) cover three questions. The two `--check` commands compare the 72 original detection and false positive pairs in `halves.json` with the transfer table and verify the GC diagnostics and point estimates in `gc_bootstrap.json`. Reconstructing the panels for `balance19.json` and `balance21.json`, rerunning random splits and estimating bootstrap intervals require the private inputs below.
+
+- **Do calibration and test roles matter?** On phased chr22 split 1234, all nine NT reference-gain false positive counts exceed 30 at nominal 1% FPR (epochs 15, 30 and 50, three seeds). Exchanging the two panels puts all nine below 30. At epoch 50 the counts change from 48, 44, 35 to 16, 25, 23. The same 2,000 random partitions of 6,000 nonmembers apply to both models, all epochs and all seeds. All nine NT counts exceed 30 together in 323 draws and fall below it together in 385. These frequencies describe split sensitivity with scores fixed.
+- **How comparable are the panels?** Of the selected carriers for the 50 single-copy members, 33 of 50 distinct carriers on chr19 and 38 of 49 on chr21 also contribute test nonmembers. The largest absolute standardized mean differences between members and test nonmembers are 0.20 for GC count on chr19 and 0.29 for ALT base count on chr21. The denominator is the square root of the mean of the two sample variances. The five features are GC count, anchor allele count, SNV sites, ALT bases and the entropy of overlapping trinucleotides in a 96-base sequence.
+- **Does GC weighting improve transfer?** For chr22 reference gain across four external sources and three seeds, weighting changes the mean absolute deviation from 30 false positives by +2.75 in DNABERT-2 (95% interval −2.50 to +7.00) and −16.08 in NT (−21.50 to −0.75). Intervals use 2,000 paired record resamples with fitted models held fixed. All four GC strata have external support. The smallest effective sample size is 1,834 of 3,000 and the largest weight is 3.16.
+
+### Recompute from private inputs
+
+Follow the [base reconstruction](#local-reconstruction-with-public-inputs), [transfer and NT stages](#chromosome-and-population-transfer-matched-epochs-and-nt-pairing) and [extension workflow through export](#run-the-extensions-from-local-inputs) below, in order. Keep `GLMEXT_DATA` and `AUDIT_WORK` outside the checkout. The three checks reuse those private panels and score caches on CPU. For Figure 2 and the continuous-window contrasts in Figure 3, the [common schedule](#replaying-the-common-schedule) and [continuous transfer](#replaying-continuous-window-transfer) have separate replay steps.
+
+```bash
+set -euo pipefail
+umask 077
+source .venv-paired/bin/activate
+OUT="$AUDIT_WORK/tables/audit_1229"
+mkdir -p "$OUT"
+for k in 19 21; do
+  python -m paired_audit.audit_balance_1229 --chrom "$k" \
+    --human "$GLMEXT_DATA/human" --panel "$AUDIT_WORK/extensions/${k}_phased.npz" \
+    --out "$OUT/balance${k}.json"
+done
+python -m paired_audit.audit_halves_1229 --work "$AUDIT_WORK" \
+  --draws 2000 --seed 20261229 --out "$OUT/halves.json"
+python -m paired_audit.audit_gc_1229 --work "$AUDIT_WORK" \
+  --draws 2000 --seed 12292026 --out "$OUT/gc_bootstrap.json"
+deactivate
+```
+
+The balance check reconstructs the training, validation and evaluation windows and verifies them against each saved phased panel before computing summaries. Keep the entire workspace private. This audit releases aggregate results and analysis code. It excludes manuscript sources, editable artwork, reconstructed panels, sample identities, per-record scores and fitted weights. See [release boundaries](#release-boundaries-and-interpretation) for the scope of earlier revisions.
+
+---
 
 ## Paired audit
+
+**Earlier figure numbering and shared reconstruction steps.** This section documents the preceding paired-audit draft. Its figure and table numbers and legacy plotting commands belong to that version. The reconstruction stages still supply the current inputs. Use [the current commands](#check-the-aggregates) to regenerate Figures 2–4.
 
 On chr22 at nominal 1% FPR, reference gain flags **23–26 of 50** phased single-copy members in fresh windows at DNABERT-2 epoch 150, up from 0–2 at epoch 15. It flags **48–49 of 50** when each record is shuffled once and that permutation is reused throughout the audit. With the phased model and test records held fixed, switching **only calibration** to shuffled nonmembers raises the observed FPR of **negative loss** to 37.9–40.7%. These comparisons answer different questions. The earlier 18–26% result measures rank among candidates.
 
@@ -60,7 +123,7 @@ python -I paired_audit/extended.py --draw
 
 The check reads 27 aggregate CSV files (716 rows), recomputes rates, matched differences and conditional binomial intervals, and checks consistency between panels. AUROC and bootstrap limits are exported estimates. Recomputing those estimates requires the local scores. Drawing writes `calibration.pdf` and `course.pdf` into `paired_audit/figures/` or the directory in `PANEL_OUT`. Set `ARIAL_DIR` to the folder containing `arial.ttf` and `arialbd.ttf` for the published typography. The script also supports Liberation Sans and DejaVu Sans. The editable overview illustration and manuscript sources are excluded.
 
-| Long draft | [Aggregate inputs](paired_audit/) | Interpretation |
+| Earlier paired draft | [Aggregate inputs](paired_audit/) | Interpretation |
 | --- | --- | --- |
 | Table 1, Figures 5–6 | `scores.csv`, `pretrained.csv`, `gc.csv`, `probe.csv` | B denotes DNABERT-2, N denotes NT 250M. Both use phased training and tests here. The shuffled column changes calibration only. |
 | Table 3, A18, A22–A23 | `cross.csv`, `paired.csv`, `reversed.csv` | Construction applies jointly to training and testing. Calibration varies by column. AUROC is unchanged within a row. Reversal exchanges the two nonmember halves and refits thresholds. |
@@ -171,7 +234,7 @@ The new input check covers the chromosome 21 FASTA, VCF and Phase 3 panel. Start
 
 `transfer.csv` supplies Table 3c, Figure 5c and Table A25. Split 1234 uses seeds 0–2 with the same construction for training and tests. chr22 denotes phased records. chr21 replaces calibration sequences only. Strict exceedance of the 30th/3rd largest calibration score targets 1%/0.1%. TP and FP denominators are 50 and 3,000. The phased NT rows use `scores.csv`. `population.csv` supplies Table A26. Stratify by the selected carrier's superpopulation label, holding target tests fixed over 1,000 equal-size calibration draws per direction. Quantiles describe calibration subsampling only.
 
-The export command requires all stages and an empty output directory. Set `AUDIT_TABLES` to that directory to draw your own results. Floating-point kernels and software versions can affect trained scores. To compare with the released tables, run the offline check with and without `--data`. The code never downloads a private checkpoint.
+Run `paired_audit.export` in an empty output directory after the base stages. Keep the resulting tables in place for `paired_audit.transfer_export`, which adds `transfer.csv` and `population.csv` and requires both names to be unused. Set `AUDIT_TABLES` to that directory to draw your own results. Floating-point kernels and software versions can affect trained scores. To compare with the released tables, run the offline check with and without `--data`. The code never downloads a private checkpoint.
 
 For an existing complete set of local caches, keep `GLMEXT_DATA` and `AUDIT_WORK` set. Run `python -m paired_audit.diagnostic_counts` in the BPE environment, then run the export and check commands above with a fresh output directory. This path reads cached scores, record metadata and the chromosome 22 reference. It writes only counts and summaries to `$AUDIT_WORK/diagnostics/diagnostic_counts.json` and needs no model calls. The exporter reads the pretrained calibration counts from the paired and NT summaries. To reuse only the published aggregates, follow [Offline reproduction](#offline-reproduction).
 
@@ -270,7 +333,11 @@ deactivate
 
 The release includes 1,512 trajectory rows, 288 matched rows, 288 paired differences and six support rows. Construction order is phased, dinuc, shuffle. Scores are gain and loss (negative loss). In population_summary.json each fp, tp and delta_pp vector gives the mean and 2.5th, 50th and 97.5th percentiles over 1,000 eligible splits with 250 records per half per group. TP uses the original 50 members and does not measure group-specific detection. Keep all per-record scores, sequences, carrier assignments, weights and intermediate files private.
 
+---
+
 ## Original study
+
+The remaining figure and table numbers and the commands in [Quick start](#quick-start-regenerate-figures-and-tables) refer to the earlier ranking and tokenization study. For the current paper, use [the aggregate checks and figure commands](#check-the-aggregates).
 
 Code and measurements for *Membership Disclosure without Sequence Reproduction:
 Privacy Leakage from Fine-Tuned Genomic Language Models*.
@@ -286,12 +353,13 @@ and tokenization across eight released checkpoints and a controlled transformer.
 | DNABERT-2, chr22, single-copy records | Fresh-window rank-1: **18–26%**; matched controls: **0%** | Final checkpoint, three training seeds, 50 records per seed, 100 alternatives |
 | Controlled synthetic canaries | 2-mer / 6-mer exact recovery: **0% / 92%** | Own-training-window prefix decoding, sixteen insertions, matched held-out loss **2.40 bits/nt** |
 
-In the reported DNABERT-2 single-copy evaluations, neither tested decoder recovers
-the hidden 48-nt target; their checkpoint coverage differs. This is not a universal
-zero: separate NT experiments recover single-copy targets at 8% (250M) and 12–18%
-(500M). Candidate ranking is **not personal identification or calibrated low-FPR
-membership inference**. Training seeds reuse the same records. Matched background
-loss does not establish equal target predictability or slot count as the sole mechanism.
+In the earlier DNABERT-2 ranking study, the two decoders recovered zero hidden
+48-nt single-copy targets at the checkpoints tested for each decoder. Separate
+NT experiments recovered 8% (250M) and 12–18% (500M). Rank measures a
+sequence's position among candidates. The [current audit](#current-audit)
+sets a threshold on held-out nonmembers and measures its error on another panel.
+Training seeds reuse records. Matching background loss leaves target predictability
+and embedding size free to vary.
 
 ## Contents
 
@@ -328,14 +396,14 @@ python -m pilot2.compact_appendix --tables reproduced/tables --out reproduced/ta
 `GLMEXT_FONT_DIR` to a local directory containing the regular, bold, italic and
 bold-italic TTF files. Fonts are not bundled. Table generation does not require Arial.
 
-The commands regenerate **Figures 2–3 and 22 TeX table fragments** (13 source tables plus nine compact fragments) from committed
+The commands regenerate **the original study's Figures 2–3 and 22 TeX table fragments** (13 source tables plus nine compact fragments) from committed
 measurements, writing to ignored `reproduced/`. The public checkout does not include
 the manuscript or its editable figure assets. Figure 1 is an author-prepared
 illustration; the quantitative figure and table generators remain available here.
 
 ## Figure and table provenance
 
-`figures_main10` regenerates the two main quantitative figures (F2/F3). Figure 1 is
+`figures_main10` regenerates the original study's two quantitative figures (F2/F3). Its Figure 1 is
 an editable PowerPoint illustration exported through Microsoft PowerPoint; it is not
 generated by the plotting command. Its endpoint surprise values come from
 `results/kcurve_per_nt.json`. `results/figure_data.csv` supplies the main plotted

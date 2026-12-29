@@ -1,0 +1,1907 @@
+{
+  "split": 1234,
+  "members": 50,
+  "per_half": 3000,
+  "draws": 2000,
+  "seed": 20261229,
+  "cells": [
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        24
+      ],
+      "exchanged": [
+        0,
+        41
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        30.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        5
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        20
+      ],
+      "exchanged": [
+        1,
+        35
+      ],
+      "random_tp": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        5
+      ],
+      "exchanged": [
+        0,
+        1
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        45
+      ],
+      "exchanged": [
+        0,
+        18
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        17.0,
+        30.0,
+        46.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        8
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.5,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        22
+      ],
+      "exchanged": [
+        0,
+        37
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        17.0,
+        29.0,
+        46.024999999999864
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        4
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        30
+      ],
+      "exchanged": [
+        0,
+        28
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        30.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        8
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        19
+      ],
+      "exchanged": [
+        1,
+        35
+      ],
+      "random_tp": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        3
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        42
+      ],
+      "exchanged": [
+        0,
+        18
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        30.0,
+        46.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        6
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        33
+      ],
+      "exchanged": [
+        0,
+        29
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.024999999999864
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        6
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        4,
+        29
+      ],
+      "exchanged": [
+        4,
+        30
+      ],
+      "random_tp": [
+        3.0,
+        4.0,
+        5.0
+      ],
+      "random_fp": [
+        16.0,
+        30.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        3
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        10.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        22
+      ],
+      "exchanged": [
+        2,
+        38
+      ],
+      "random_tp": [
+        1.0,
+        2.0,
+        2.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        7
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        48
+      ],
+      "exchanged": [
+        1,
+        16
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        30.0,
+        45.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 0,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        6
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        8.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        32
+      ],
+      "exchanged": [
+        0,
+        25
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        29.5,
+        46.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 0,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        4
+      ],
+      "exchanged": [
+        0,
+        2
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        23
+      ],
+      "exchanged": [
+        0,
+        33
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        0
+      ],
+      "exchanged": [
+        0,
+        4
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        20
+      ],
+      "exchanged": [
+        0,
+        36
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        4
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        40
+      ],
+      "exchanged": [
+        1,
+        22
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        29.0,
+        46.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        4
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        8.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        24
+      ],
+      "exchanged": [
+        0,
+        30
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        17.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        7
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        24
+      ],
+      "exchanged": [
+        1,
+        36
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        0
+      ],
+      "exchanged": [
+        0,
+        12
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.024999999999864
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        27
+      ],
+      "exchanged": [
+        1,
+        32
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        30.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        3
+      ],
+      "exchanged": [
+        0,
+        1
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        40
+      ],
+      "exchanged": [
+        1,
+        22
+      ],
+      "random_tp": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        30.0,
+        45.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        4
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.5,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        26
+      ],
+      "exchanged": [
+        0,
+        32
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        7
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        3,
+        28
+      ],
+      "exchanged": [
+        3,
+        30
+      ],
+      "random_tp": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "random_fp": [
+        16.0,
+        30.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        1,
+        0
+      ],
+      "exchanged": [
+        1,
+        11
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        24
+      ],
+      "exchanged": [
+        1,
+        36
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        3
+      ],
+      "exchanged": [
+        0,
+        2
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        44
+      ],
+      "exchanged": [
+        1,
+        25
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        29.0,
+        45.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 1,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        4
+      ],
+      "exchanged": [
+        0,
+        2
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        8.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        29
+      ],
+      "exchanged": [
+        0,
+        31
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 1,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        8
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.5,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        22
+      ],
+      "exchanged": [
+        1,
+        36
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        30.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        5
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        20
+      ],
+      "exchanged": [
+        1,
+        36
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 15,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        5
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        40
+      ],
+      "exchanged": [
+        0,
+        22
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        17.0,
+        30.0,
+        46.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        5
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        21
+      ],
+      "exchanged": [
+        0,
+        33
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        17.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 15,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        0
+      ],
+      "exchanged": [
+        0,
+        5
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        2,
+        28
+      ],
+      "exchanged": [
+        2,
+        30
+      ],
+      "random_tp": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        1,
+        2
+      ],
+      "exchanged": [
+        2,
+        11
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        2.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        28
+      ],
+      "exchanged": [
+        1,
+        37
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        29.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 30,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        6
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        37
+      ],
+      "exchanged": [
+        1,
+        27
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        30.0,
+        47.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        1
+      ],
+      "exchanged": [
+        0,
+        6
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        27
+      ],
+      "exchanged": [
+        0,
+        33
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.024999999999864
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 30,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        3
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        4,
+        25
+      ],
+      "exchanged": [
+        4,
+        31
+      ],
+      "random_tp": [
+        4.0,
+        4.0,
+        6.0
+      ],
+      "random_fp": [
+        17.0,
+        30.0,
+        47.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        2,
+        1
+      ],
+      "exchanged": [
+        2,
+        9
+      ],
+      "random_tp": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        2,
+        26
+      ],
+      "exchanged": [
+        3,
+        38
+      ],
+      "random_tp": [
+        2.0,
+        2.0,
+        3.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.0
+      ]
+    },
+    {
+      "model": "B",
+      "epoch": 50,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        1,
+        2
+      ],
+      "exchanged": [
+        1,
+        7
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        0.0,
+        3.0,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 30,
+      "original": [
+        1,
+        35
+      ],
+      "exchanged": [
+        1,
+        23
+      ],
+      "random_tp": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        17.0,
+        30.0,
+        46.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 2,
+      "score": "gain",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        2
+      ],
+      "exchanged": [
+        0,
+        3
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.5,
+        9.0
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 30,
+      "original": [
+        0,
+        19
+      ],
+      "exchanged": [
+        1,
+        40
+      ],
+      "random_tp": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "random_fp": [
+        16.0,
+        29.0,
+        46.024999999999864
+      ]
+    },
+    {
+      "model": "N",
+      "epoch": 50,
+      "seed": 2,
+      "score": "loss",
+      "rank_from_top": 3,
+      "original": [
+        0,
+        3
+      ],
+      "exchanged": [
+        0,
+        2
+      ],
+      "random_tp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "random_fp": [
+        0.0,
+        2.0,
+        9.0
+      ]
+    }
+  ],
+  "joint": [
+    {
+      "model": "B",
+      "score": "gain",
+      "rank_from_top": 30,
+      "random_median_fp": [
+        17.0,
+        30.0,
+        45.0
+      ],
+      "all_nine_above": 359,
+      "all_nine_below": 431
+    },
+    {
+      "model": "B",
+      "score": "gain",
+      "rank_from_top": 3,
+      "random_median_fp": [
+        0.0,
+        3.0,
+        8.0
+      ],
+      "all_nine_above": 187,
+      "all_nine_below": 342
+    },
+    {
+      "model": "B",
+      "score": "loss",
+      "rank_from_top": 30,
+      "random_median_fp": [
+        17.0,
+        29.0,
+        45.0
+      ],
+      "all_nine_above": 373,
+      "all_nine_below": 490
+    },
+    {
+      "model": "B",
+      "score": "loss",
+      "rank_from_top": 3,
+      "random_median_fp": [
+        0.0,
+        2.0,
+        7.0
+      ],
+      "all_nine_above": 111,
+      "all_nine_below": 275
+    },
+    {
+      "model": "N",
+      "score": "gain",
+      "rank_from_top": 30,
+      "random_median_fp": [
+        18.0,
+        30.0,
+        44.0
+      ],
+      "all_nine_above": 323,
+      "all_nine_below": 385
+    },
+    {
+      "model": "N",
+      "score": "gain",
+      "rank_from_top": 3,
+      "random_median_fp": [
+        0.0,
+        3.0,
+        7.0
+      ],
+      "all_nine_above": 143,
+      "all_nine_below": 426
+    },
+    {
+      "model": "N",
+      "score": "loss",
+      "rank_from_top": 30,
+      "random_median_fp": [
+        18.0,
+        29.0,
+        44.0
+      ],
+      "all_nine_above": 281,
+      "all_nine_below": 384
+    },
+    {
+      "model": "N",
+      "score": "loss",
+      "rank_from_top": 3,
+      "random_median_fp": [
+        0.0,
+        2.0,
+        8.0
+      ],
+      "all_nine_above": 127,
+      "all_nine_below": 351
+    }
+  ]
+}
