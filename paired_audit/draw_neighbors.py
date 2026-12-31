@@ -7,7 +7,7 @@ import matplotlib as mpl
 from matplotlib import pyplot as plt
 
 
-def draw(directory, *, frozen=False):
+def draw(directory, *, frozen=False, blue="#1262AB", orange="#C84F0D"):
     family = mpl.rcParams["font.family"]
     with mpl.rc_context(rc=mpl.rcParamsDefault):
         mpl.rcParams["font.family"] = family
@@ -18,8 +18,6 @@ def draw(directory, *, frozen=False):
         z = data("calib")
         rand = data("equal_size")["results"]
         ctr = data("contrast")["fits"]
-        blue = "#006D9E"
-        orange = "#BE5107"
         gray = "#475969"
         mpl.rcParams.update(
             {
@@ -62,21 +60,15 @@ def draw(directory, *, frozen=False):
                     bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.2},
                 )
 
-        def legend(x, y, items):
-            for label, clr, m, dx in items:
-                fig.add_artist(
-                    plt.Line2D(
-                        [x], [y], color=clr, marker=m, ms=4.4, transform=fig.transFigure
-                    )
-                )
-                fig.text(x + 0.011, y, label, va="center", fontsize=8.3)
-                x += dx
+        def legend(left, y, items):
+            handles = [plt.Line2D([], [], color=col, marker=mark, ms=4.4,
+                                  linestyle="none", label=name)
+                       for name, col, mark in items]
+            fig.legend(handles=handles, loc="center left", bbox_to_anchor=(left, y),
+                       ncol=2, fontsize=8.3, frameon=False, borderaxespad=0,
+                       borderpad=0, handlelength=.7, handletextpad=.42, columnspacing=1.3)
 
-        legend(
-            0.109,
-            0.967,
-            [("DNABERT-2", blue, "o", 0.145), ("NT 250M", orange, "s", 0.14)],
-        )
+        legend(0.105, 0.967, [("DNABERT-2", blue, "o"), ("NT 250M", orange, "s")])
         a = frame(
             0.105,
             0.635,
@@ -101,7 +93,7 @@ def draw(directory, *, frozen=False):
             0.228,
             "b   Mismatches to training DNA",
             ["1  (68)", "2–4  (13)", "5–9  (119)", "≥10  (2,800)"],
-            (0, 30),
+            (-1.2, 30),
             [0, 10, 20, 30],
             "False positive rate (%)",
         )
@@ -125,19 +117,9 @@ def draw(directory, *, frozen=False):
                 transform=fig.transFigure,
             )
         )
-        legend(
-            0.061, 0.438, [("Random", gray, "o", 0.101), ("Nearest", orange, "s", 0.12)]
-        )
-        legend(
-            0.372,
-            0.438,
-            [("Ordinary", gray, "o", 0.104), ("Targeted", orange, "s", 0.11)],
-        )
-        legend(
-            0.732,
-            0.438,
-            [("Local", blue, "o", 0.083), ("External", orange, "s", 0.105)],
-        )
+        legend(0.055, 0.438, [("Random", gray, "o"), ("Nearest", orange, "s")])
+        legend(0.366, 0.438, [("Ordinary", gray, "o"), ("Targeted", orange, "s")])
+        legend(0.730, 0.438, [("Local", blue, "o"), ("External", orange, "s")])
         c = frame(
             0.055,
             0.128,
@@ -163,7 +145,7 @@ def draw(directory, *, frozen=False):
         for s in range(3):
             v = rand[f"B{s}_gain"]
             lo, mid, hi = v["random"]["fp"]["q025_median_q975"]
-            c.plot([lo, hi], [s, s], color=gray, linewidth=1, marker="|", ms=6)
+            c.plot([lo, hi], [s, s], color="#899EAC", linewidth=.85, solid_capstyle="butt")
             point(c, mid, s, gray)
             point(c, v["targeted"]["fp"], s, orange, "s")
             orig, near = [

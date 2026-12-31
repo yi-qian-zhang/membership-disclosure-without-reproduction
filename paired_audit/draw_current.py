@@ -28,6 +28,7 @@ from matplotlib.text import Text
 PROJECT = Path(__file__).resolve().parents[1]
 WIDTH = 468
 BLUE, ORANGE = "#1262AB", "#C84F0D"
+RANGE_COLOR = {BLUE: "#639BCC", ORANGE: "#DE8C59"}
 PURPLE, TEAL = "#5B429D", "#007D72"
 MODELS = {"B": ("DNABERT-2", BLUE, "o"), "N": ("NT 250M", ORANGE, "s")}
 SIZES = (100, 250, 500, 1000, 2000, 3000)
@@ -234,7 +235,7 @@ def key(fig, x, y, text, color, marker=None, dashed=False):
 
 def score_contrast(fig, data):
     """Pair thresholds on the same phased test scores within each fit."""
-    label(fig, WIDTH / 2, 87, "(c)  FPR increase from phased to dinucleotide-shuffle calibration"
+    label(fig, WIDTH / 2, 87, "c   FPR increase from phased to dinucleotide-shuffle calibration"
           " (percentage points)", 10, bold=True)
     for y, name in ((58, "Mean"), (41, "chr19"), (23, "chr21")):
         label(fig, 84, y, name, align="right")
@@ -281,7 +282,7 @@ def design(data):
           align="right")
     for col, title in enumerate(("Calibration only", "Training, testing and calibration")):
         x = 94 + 193 * col
-        label(fig, x + 81, 289, f"({chr(97 + col)})  {title}", 10, bold=True)
+        label(fig, x + 81, 289, f"{chr(97 + col)}   {title}", 10, bold=True)
         for metric, base in enumerate((209, 114)):
             ax = frame(fig, x, base, 143, 69)
             ax.spines[["left", "bottom"]].set_visible(False)
@@ -306,7 +307,8 @@ def design(data):
                 for j, (m, (_, color, marker)) in enumerate(MODELS.items()):
                     values = [r[metric] for r in data[col, m, arm, "gain"].values()]
                     y = 2 - row + (.215 if not j else -.215)
-                    ax.plot([min(values), max(values)], [y, y], color=color, lw=1.5, clip_on=False)
+                    ax.plot([min(values), max(values)], [y, y], color=RANGE_COLOR[color],
+                            lw=1, solid_capstyle="butt", clip_on=False)
                     ax.plot(mean(values), y, marker=marker, ms=5, color=color, clip_on=False)
                     ax.text(1.21, y, f"{mean(values):.{2 - metric}f}", fontsize=9,
                             transform=ax.get_yaxis_transform(), ha="right", va="center")
@@ -325,7 +327,7 @@ def slots(data):
             ("fresh", "Fresh window (0–1%)", ORANGE, "s"))):
         x = 39 + 234 * i
         ax = frame(fig, x, 34, 187, 125)
-        label(fig, x + 93, 173, f"({chr(97 + i)})  {title}", 10.5, bold=True)
+        label(fig, x + 93, 173, f"{chr(97 + i)}   {title}", 10.5, bold=True)
         top = 1 if i else 100
         ax.set_ylim(-.045 * top, 1.08 * top)
         ax.set_yticks([0, .25, .5, .75, 1] if i else range(0, 101, 25))
@@ -346,7 +348,7 @@ def slots(data):
             v = mean(values)
             ax.errorbar(k, v, yerr=[[v - min(values)], [max(values) - v]], fmt=marker,
                         ms=5, color=color, capsize=0, elinewidth=.85,
-                        ecolor="#639BCC" if not i else "#DE8C59", barsabove=False, zorder=3)
+                        ecolor=RANGE_COLOR[color], barsabove=False, zorder=3)
             if i:
                 # Leave the central position for the mean and range, even when
                 # several seed estimates coincide at zero.
@@ -452,7 +454,8 @@ def main():
         panel = transfer(data, curves, continuous_changes(inputs, data))
     else:
         from paired_audit.draw_neighbors import draw
-        panel = draw(inputs.tables / "neighbors", frozen=args.frozen_layout)
+        panel = draw(inputs.tables / "neighbors", frozen=args.frozen_layout,
+                     blue=BLUE, orange=ORANGE)
     for name, plot in (("design", design(common(inputs))),
                        ("slots", slots(recovery(inputs))),
                        ("transfer_legacy" if args.legacy_transfer else "transfer", panel)):
