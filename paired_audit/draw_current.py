@@ -345,7 +345,8 @@ def slots(data):
             values = data[host, k]
             v = mean(values)
             ax.errorbar(k, v, yerr=[[v - min(values)], [max(values) - v]], fmt=marker,
-                        ms=5, color=color, capsize=3, elinewidth=1, capthick=1)
+                        ms=5, color=color, capsize=0, elinewidth=.85,
+                        ecolor="#639BCC" if not i else "#DE8C59", barsabove=False, zorder=3)
             if i:
                 # Leave the central position for the mean and range, even when
                 # several seed estimates coincide at zero.
