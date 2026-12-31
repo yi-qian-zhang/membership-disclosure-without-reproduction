@@ -1,0 +1,82 @@
+{
+ "seed": 1234,
+ "original_rows": 6050,
+ "untouched_insert_hosts": 1050,
+ "targeted": {
+  "count": 188,
+  "same_token_length": 188,
+  "mean_abs_length_diff": 0.0,
+  "gc_fraction": 0.4775598404255319,
+  "mean_abs_gc_nt_diff": 0.0
+ },
+ "sham": {
+  "count": 188,
+  "same_token_length": 187,
+  "mean_abs_length_diff": 0.005319148936170213,
+  "gc_fraction": 0.47724586288416077,
+  "mean_abs_gc_nt_diff": 0.9095744680851063
+ },
+ "common_replacements": {
+  "count": 188,
+  "same_token_length": 188,
+  "mean_abs_length_diff": 0.0,
+  "gc_fraction": 0.4776337174940898,
+  "mean_abs_gc_nt_diff": 0.6170212765957447
+ },
+ "panels": {
+  "original": {
+   "d1": [
+    81,
+    68
+   ],
+   "d4": [
+    94,
+    81
+   ],
+   "blast95": [
+    106,
+    93
+   ],
+   "union": [
+    106,
+    93
+   ]
+  },
+  "near": {
+   "d1": [
+    5,
+    7
+   ],
+   "d4": [
+    8,
+    9
+   ],
+   "blast95": [
+    8,
+    12
+   ],
+   "union": [
+    8,
+    12
+   ]
+  },
+  "sham": {
+   "d1": [
+    81,
+    68
+   ],
+   "d4": [
+    94,
+    81
+   ],
+   "blast95": [
+    106,
+    93
+   ],
+   "union": [
+    106,
+    93
+   ]
+  }
+ }
+}

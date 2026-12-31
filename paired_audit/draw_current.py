@@ -441,13 +441,20 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("reproduced/figures"))
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--font", choices=("Arial", "Liberation Sans", "DejaVu Sans"), default="Arial")
+    parser.add_argument("--legacy-transfer", action="store_true", help="Plot the earlier transfer panels instead of the training-neighbor audit")
+    parser.add_argument("--frozen-layout", action="store_true", help="Restore the first release with the right tick at the crop edge")
     args, inputs = parse_inputs(parser)
     args.out.mkdir(parents=True, exist_ok=True)
     style(args.font)
-    data, curves = calibration(inputs)
+    if args.legacy_transfer:
+        data, curves = calibration(inputs)
+        panel = transfer(data, curves, continuous_changes(inputs, data))
+    else:
+        from paired_audit.draw_neighbors import draw
+        panel = draw(inputs.tables / "neighbors", frozen=args.frozen_layout)
     for name, plot in (("design", design(common(inputs))),
                        ("slots", slots(recovery(inputs))),
-                       ("transfer", transfer(data, curves, continuous_changes(inputs, data)))):
+                       ("transfer_legacy" if args.legacy_transfer else "transfer", panel)):
         output = args.out / f"{name}.pdf"
         if args.font == "DejaVu Sans":
             # Fit the wider glyphs of Matplotlib's bundled font to the same panels.

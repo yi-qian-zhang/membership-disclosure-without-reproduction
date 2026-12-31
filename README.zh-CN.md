@@ -14,6 +14,7 @@
 
 ```bash
 python -m pip install numpy matplotlib
+python -m paired_audit.replay_neighbors
 python -m paired_audit.check_current
 python -m paired_audit.audit_halves_1229 --check paired_audit/audit_1229/halves.json --transfer paired_audit/transfer.csv
 python -m paired_audit.audit_gc_1229 --check paired_audit/audit_1229/gc_bootstrap.json --sources paired_audit/sources.csv
@@ -26,10 +27,25 @@ python -m paired_audit.draw_current --font "DejaVu Sans" --out reproduced/figure
 | --- | --- | --- |
 | 成员检出与恢复 | [评分汇总](paired_audit/scores.csv)、[束搜索计数](paired_audit/beam.csv)、[束搜索重叠](paired_audit/beam_overlap.csv)、[重复实验](paired_audit/replications.csv) | 名义误报率为 1% 时，DNABERT-2 第 150 轮在 chr22 新宿主的定相植入组以参考增益检出 50 条单拷贝成员中的 24、24、23、23、26 条（五次拟合的中位数为 24）。宽度 4 和 16 的束搜索列表仅命中同一条单拷贝记录，该记录未超过检出阈值。 |
 | 图 2 · `design.pdf` | [统一训练日程](paired_audit/common/aggregates/) | chr19 和 chr21 各用三个种子。固定定相模型和测试记录，改用保留双核苷酸计数的打乱记录校准，第 50 轮的平均参考增益误报率从 0.92% 升至 9.00%（DNABERT-2），从 0.79% 升至 25.91%（NT 250M）。按两个模型的上述顺序，参考增益的配对平均增幅为 8.08 和 25.12 个百分点，负损失为 37.67 和 28.84 个百分点。每次定相拟合选取基因组损失较最低值上升不超过 5% 的最晚检查点时（分别为第 30 和 20 轮），两组的参考增益误报率分别从 0.96% 升至 10.36%、从 0.69% 升至 31.24%。较早检查点的 12 个配对中，误报率均上升。 在全部六个染色体和种子配对中，参考增益的误报率增幅在 NT 更大，负损失则在 DNABERT-2 更大。联合选点和 5% 规则复用这些拟合，排序一致。第 50 轮检出率的平均增幅按 DNABERT-2、NT 排列，参考增益为 35.00、30.67 个百分点，负损失为 63.33、36.00 个百分点。 |
-| 图 3 · `transfer.pdf` | [外部来源](paired_audit/sources.csv)、[本地子集](paired_audit/local_size.csv)、[连续窗口](paired_audit/continuous/aggregate.json) | 第 150 轮固定 chr22 测试，将校准来源从 chr22 切换到 chr21，DNABERT-2 植入组的误报中位数从 23 升到 61。独立训练的连续窗口组从 29 降至 17。连续窗口的配对平均误报率变化为 −0.433 个百分点，按携带者重抽的 95% 区间为 [−1.023, +0.011]。本地校准在每个样本量下都计算与 30 次误报的距离。校准集有 250 条时，在可交换且无并列条件下，有限样本误报率为 2/251。 |
+| 图 3 · `transfer.pdf` | [近邻与重训汇总](paired_audit/neighbors/) | chr22 的 B 原面板上，本地和外部校准的平均绝对误差分别为 0.39 和 1.13 个百分点。筛查校准与测试面板后变为 0.29 和 0.16。 |
 | 图 4 · `slots.pdf` | [合成分词实验](results/figure_data.csv) | 16 拷贝、2.40 bits/nt 条件下，原宿主的平均恢复率从 2-mer 的 0% 升至 6-mer 的 91.92%。新宿主中，2–6-mer 分别为 0%、0%、0.31%、0.19%、0.33%。每个种子在 300 nt 窗口里评估 100 条记录，剔除重复的末轮快照后，在夹住 2.40 的两个损失值之间逐种子插值，取平均后再舍入。 |
 
 图 1 为示意图。chr19 的例子取 DNABERT-2 第 150 轮、种子 0。固定定相测试和模型权重，仅改用按碱基打乱的校准记录，50 条成员中的检出数从 21 增至 48，3,000 条非成员中的误报数从 30 增至 585。另一次全流程使用打乱记录的拟合检出 48 条，误报 36 条。合成实验使用独立训练的下一词元预测模型。
+
+### 六项训练近邻分析
+
+在仓库根目录运行 `python -m paired_audit.replay_neighbors`。程序读取[汇总结果](paired_audit/neighbors/)，将 CSV 写入 `reproduced/tables/`。B 和 N 分别代表 DNABERT-2 和 NT 250M。按记录计数，率差以百分点表示。每次拟合独立校准，在 n 条记录中取升序第 ceil(0.99 × (n + 1)) 项，严格超过阈值才判为成员。
+
+1. **启动子效用**。95/95 要求双链 megablast 的单段比对同时达到 95% 一致性和 95% 查询覆盖率。开发集对训练集筛查，测试集对训练集与原开发集的并集筛查。分别保留 5,867/5,919 和 5,864/5,920。程序从选中时点的汇总重算 MCC 变化。
+2. **基因组留出损失**。同一染色体的不同训练构造合并筛查留出窗。5% 规则下 36 次拟合有 4 次改变选点，联合规则下均未改变。程序也重算 chr22 筛查前后的损失与 MCC 中位数。
+3. **配对比较**。`trajectory.csv` 按轮次和筛查条件记录计数。重查选点、分母、1,512 对原始 TP/FP 及 840 项对比。S35 各行复用同六个染色体和种子配对，切换评分后两模型 FPR 增幅排序在六对中均反转。90/90 行使用该筛查条件下重新选择的轮次。
+4. **删除校准近邻**。在训练窗双链的全部 193 个起点比较 96 个碱基。chr22 划分 1234 中，68 条单错配测试记录贡献了 B 三个种子合计 72 次误报中的 48 次。删除 81 条校准近邻后误报为 52、56、61 次。5,000 次等量随机删除同样取第 29 大。S36 分开报告校准侧与测试侧筛查。
+5. **跨染色体迁移**。比较本地 500 条与 chr18–21 各 3,000 条。先在每次抽样计算 FPR 偏离 1% 的绝对值，再跨抽样、种子和来源平均。双侧筛查改变测试人群。另行核对连续窗口的 chr21 迁移。
+6. **配对重训**。chr22 两臂分别替换 188 个普通背景或近邻背景，加入相同新背景，保留 1,050 个植入宿主。按干预前距离分组。参考增益重设阈值后，单错配组 FPR 差为 −17.16 个百分点，总体为 +0.19，95% 区间为 −0.28 至 +0.60。S37 从计数重算差值，区间端点读取已保存的汇总。
+
+`table1.csv` 和 `table2.csv` 对应正文两张表。`S35.csv` 至 `S37.csv` 及 `transfer.csv` 对应新增分析。`figure1c.csv` 和 `figure1d.csv` 复算示意图中的数字。仓库不含原始幻灯片及论文源码。离线流程复算计数和点估计，使用已保存的比对统计、选点、随机删除汇总及区间端点。重新构建训练集、序列比对、模型拟合及按携带者重抽需要另行准备输入，公开汇总无法还原逐记录分数。
+
+绘图命令加 `--frozen-layout` 可重现最初冻结的图 3 排版。默认排版为最右侧刻度多留少量空间，数据完全相同。
 
 ### 敏感性核查
 
@@ -51,7 +67,7 @@ python -m paired_audit.draw_current --font "DejaVu Sans" --out reproduced/figure
 划分 3456 的成员锚点等位基因平均计数为 1.40，两组非成员均约为 1.66。成员相对校准组和测试组的标准化均差分别为 −0.268 和 −0.263。另看[chr19 的 NT](paired_audit/replications.csv)，第 50 轮、种子 0 的参考增益检出 3 条，误报 21 条。仅把校准序列换成碱基打乱序列后，检出 24 条，误报 989 条。分母始终是 50 条成员和 3,000 条非成员。
 ### 从私有输入重新计算
 
-依次完成下文的[基础重建](#从公开输入在本地重做)、[迁移与 NT 步骤](#paired-transfer)和[扩展实验直至导出](#从本地输入运行扩展实验)。`GLMEXT_DATA` 和 `AUDIT_WORK` 均放在仓库外。以下三项核查在 CPU 上复用私有面板与评分缓存。要重跑图 2 和图 3 的连续窗口对比，请分别参照[统一日程重跑](#统一日程重跑)和[连续窗口迁移重跑](#连续窗口迁移重跑)。
+依次完成下文的[基础重建](#从公开输入在本地重做)、[迁移与 NT 步骤](#paired-transfer)和[扩展实验直至导出](#从本地输入运行扩展实验)。`GLMEXT_DATA` 和 `AUDIT_WORK` 均放在仓库外。以下三项核查在 CPU 上复用私有面板与评分缓存。要重跑图 2 和补充材料的连续窗口对比，请分别参照[统一日程重跑](#统一日程重跑)和[连续窗口迁移重跑](#连续窗口迁移重跑)。
 
 ```bash
 set -euo pipefail
@@ -99,7 +115,7 @@ deactivate
 <a id="local-figures"></a>
 ### 用本地重跑结果绘制图 2–4
 
-图 2 需要将[统一日程重跑](#统一日程重跑)执行到 `collect`。图 3 的 `sources.csv` 和 `local_size.csv` 已由 `extension_run export` 写入 `$AUDIT_WORK/tables`，与基础流程的 `scores.csv` 同目录。再执行[连续窗口迁移重跑](#连续窗口迁移重跑)，生成 `continuous/aggregate.json`。
+图 2 需要将[统一日程重跑](#统一日程重跑)执行到 `collect`。原迁移分析的 `sources.csv` 和 `local_size.csv` 已由 `extension_run export` 写入 `$AUDIT_WORK/tables`，与基础流程的 `scores.csv` 同目录。再执行[连续窗口迁移重跑](#连续窗口迁移重跑)，生成 `continuous/aggregate.json`。 本地重跑基础流程只生成旧迁移图的输入，因此下面使用 `--legacy-transfer` 生成 `transfer_legacy.pdf`。若另有与公开目录格式一致的独立近邻汇总，放入 `$AUDIT_WORK/tables/neighbors/` 后去掉该选项。复现当前稿请直接用开头的离线命令。
 
 图 4 使用 18 次独立的合成数据拟合。用一张可见 GPU 在新目录中执行以下循环。已有这些检查点的评分文件时可跳过循环。导出时将 `--root` 指向 `kcurve300` 的**父目录**，以便 CSV 保留实验组名。
 
@@ -129,7 +145,7 @@ source .venv-paired/bin/activate
 python -m pip install "matplotlib==3.9.2"
 inputs=(--tables "$AUDIT_WORK/tables" --common "$AUDIT_WORK/extensions/common"
         --figure-data "$AUDIT_WORK/figure_data.csv")
-python -m paired_audit.draw_current "${inputs[@]}" --font "DejaVu Sans" \
+python -m paired_audit.draw_current --legacy-transfer "${inputs[@]}" --font "DejaVu Sans" \
   --out "$AUDIT_WORK/figures/current"
 deactivate
 ```

@@ -1,0 +1,670 @@
+{
+ "counts": [
+  {
+   "seed": 0,
+   "score": "gain",
+   "arm": "original",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 16,
+    "persistent_one": 1,
+    "distance2_9": 2,
+    "distant": 11
+   },
+   "original_threshold": {
+    "tp": 24,
+    "fp": 26,
+    "removed_one": 15,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 8
+   },
+   "sham_threshold": {
+    "tp": 23,
+    "fp": 22,
+    "removed_one": 12,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 7
+   },
+   "near_threshold": {
+    "tp": 32,
+    "fp": 54,
+    "removed_one": 26,
+    "persistent_one": 4,
+    "distance2_9": 6,
+    "distant": 18
+   }
+  },
+  {
+   "seed": 0,
+   "score": "gain",
+   "arm": "sham",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 18,
+    "persistent_one": 1,
+    "distance2_9": 1,
+    "distant": 10
+   },
+   "original_threshold": {
+    "tp": 24,
+    "fp": 29,
+    "removed_one": 14,
+    "persistent_one": 3,
+    "distance2_9": 2,
+    "distant": 10
+   },
+   "sham_threshold": {
+    "tp": 21,
+    "fp": 24,
+    "removed_one": 12,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 8
+   },
+   "near_threshold": {
+    "tp": 32,
+    "fp": 58,
+    "removed_one": 28,
+    "persistent_one": 4,
+    "distance2_9": 6,
+    "distant": 20
+   }
+  },
+  {
+   "seed": 0,
+   "score": "gain",
+   "arm": "near",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 2,
+    "persistent_one": 3,
+    "distance2_9": 5,
+    "distant": 20
+   },
+   "original_threshold": {
+    "tp": 24,
+    "fp": 10,
+    "removed_one": 0,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 7
+   },
+   "sham_threshold": {
+    "tp": 23,
+    "fp": 9,
+    "removed_one": 0,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 6
+   },
+   "near_threshold": {
+    "tp": 31,
+    "fp": 23,
+    "removed_one": 0,
+    "persistent_one": 4,
+    "distance2_9": 2,
+    "distant": 17
+   }
+  },
+  {
+   "seed": 0,
+   "score": "loss",
+   "arm": "original",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 5,
+    "persistent_one": 0,
+    "distance2_9": 19,
+    "distant": 6
+   },
+   "original_threshold": {
+    "tp": 5,
+    "fp": 25,
+    "removed_one": 2,
+    "persistent_one": 1,
+    "distance2_9": 17,
+    "distant": 5
+   },
+   "sham_threshold": {
+    "tp": 5,
+    "fp": 25,
+    "removed_one": 2,
+    "persistent_one": 1,
+    "distance2_9": 17,
+    "distant": 5
+   },
+   "near_threshold": {
+    "tp": 6,
+    "fp": 28,
+    "removed_one": 2,
+    "persistent_one": 2,
+    "distance2_9": 18,
+    "distant": 6
+   }
+  },
+  {
+   "seed": 0,
+   "score": "loss",
+   "arm": "sham",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 3,
+    "persistent_one": 0,
+    "distance2_9": 18,
+    "distant": 9
+   },
+   "original_threshold": {
+    "tp": 4,
+    "fp": 26,
+    "removed_one": 1,
+    "persistent_one": 0,
+    "distance2_9": 20,
+    "distant": 5
+   },
+   "sham_threshold": {
+    "tp": 4,
+    "fp": 26,
+    "removed_one": 1,
+    "persistent_one": 0,
+    "distance2_9": 20,
+    "distant": 5
+   },
+   "near_threshold": {
+    "tp": 4,
+    "fp": 32,
+    "removed_one": 2,
+    "persistent_one": 0,
+    "distance2_9": 23,
+    "distant": 7
+   }
+  },
+  {
+   "seed": 0,
+   "score": "loss",
+   "arm": "near",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 1,
+    "persistent_one": 0,
+    "distance2_9": 22,
+    "distant": 7
+   },
+   "original_threshold": {
+    "tp": 5,
+    "fp": 27,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 19,
+    "distant": 7
+   },
+   "sham_threshold": {
+    "tp": 5,
+    "fp": 27,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 19,
+    "distant": 7
+   },
+   "near_threshold": {
+    "tp": 6,
+    "fp": 28,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 20,
+    "distant": 7
+   }
+  },
+  {
+   "seed": 1,
+   "score": "gain",
+   "arm": "original",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 18,
+    "persistent_one": 0,
+    "distance2_9": 2,
+    "distant": 10
+   },
+   "original_threshold": {
+    "tp": 24,
+    "fp": 23,
+    "removed_one": 12,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 7
+   },
+   "sham_threshold": {
+    "tp": 24,
+    "fp": 25,
+    "removed_one": 13,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 8
+   },
+   "near_threshold": {
+    "tp": 32,
+    "fp": 63,
+    "removed_one": 29,
+    "persistent_one": 5,
+    "distance2_9": 5,
+    "distant": 24
+   }
+  },
+  {
+   "seed": 1,
+   "score": "gain",
+   "arm": "sham",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 17,
+    "persistent_one": 1,
+    "distance2_9": 2,
+    "distant": 10
+   },
+   "original_threshold": {
+    "tp": 21,
+    "fp": 21,
+    "removed_one": 13,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 4
+   },
+   "sham_threshold": {
+    "tp": 22,
+    "fp": 21,
+    "removed_one": 13,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 4
+   },
+   "near_threshold": {
+    "tp": 31,
+    "fp": 58,
+    "removed_one": 29,
+    "persistent_one": 5,
+    "distance2_9": 6,
+    "distant": 18
+   }
+  },
+  {
+   "seed": 1,
+   "score": "gain",
+   "arm": "near",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 2,
+    "persistent_one": 1,
+    "distance2_9": 4,
+    "distant": 23
+   },
+   "original_threshold": {
+    "tp": 25,
+    "fp": 9,
+    "removed_one": 0,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 6
+   },
+   "sham_threshold": {
+    "tp": 25,
+    "fp": 9,
+    "removed_one": 0,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 6
+   },
+   "near_threshold": {
+    "tp": 31,
+    "fp": 31,
+    "removed_one": 0,
+    "persistent_one": 5,
+    "distance2_9": 4,
+    "distant": 22
+   }
+  },
+  {
+   "seed": 1,
+   "score": "loss",
+   "arm": "original",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 5,
+    "persistent_one": 0,
+    "distance2_9": 21,
+    "distant": 4
+   },
+   "original_threshold": {
+    "tp": 4,
+    "fp": 23,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 16,
+    "distant": 5
+   },
+   "sham_threshold": {
+    "tp": 4,
+    "fp": 22,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 15,
+    "distant": 5
+   },
+   "near_threshold": {
+    "tp": 5,
+    "fp": 29,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 20,
+    "distant": 7
+   }
+  },
+  {
+   "seed": 1,
+   "score": "loss",
+   "arm": "sham",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 5,
+    "persistent_one": 0,
+    "distance2_9": 20,
+    "distant": 5
+   },
+   "original_threshold": {
+    "tp": 6,
+    "fp": 16,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 11,
+    "distant": 3
+   },
+   "sham_threshold": {
+    "tp": 6,
+    "fp": 16,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 11,
+    "distant": 3
+   },
+   "near_threshold": {
+    "tp": 6,
+    "fp": 31,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 22,
+    "distant": 7
+   }
+  },
+  {
+   "seed": 1,
+   "score": "loss",
+   "arm": "near",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 1,
+    "persistent_one": 0,
+    "distance2_9": 25,
+    "distant": 4
+   },
+   "original_threshold": {
+    "tp": 4,
+    "fp": 19,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 12,
+    "distant": 6
+   },
+   "sham_threshold": {
+    "tp": 4,
+    "fp": 18,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 12,
+    "distant": 5
+   },
+   "near_threshold": {
+    "tp": 5,
+    "fp": 30,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 23,
+    "distant": 6
+   }
+  },
+  {
+   "seed": 2,
+   "score": "gain",
+   "arm": "original",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 18,
+    "persistent_one": 1,
+    "distance2_9": 2,
+    "distant": 9
+   },
+   "original_threshold": {
+    "tp": 23,
+    "fp": 23,
+    "removed_one": 12,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 7
+   },
+   "sham_threshold": {
+    "tp": 25,
+    "fp": 25,
+    "removed_one": 12,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 9
+   },
+   "near_threshold": {
+    "tp": 36,
+    "fp": 66,
+    "removed_one": 30,
+    "persistent_one": 4,
+    "distance2_9": 5,
+    "distant": 27
+   }
+  },
+  {
+   "seed": 2,
+   "score": "gain",
+   "arm": "sham",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 18,
+    "persistent_one": 0,
+    "distance2_9": 2,
+    "distant": 10
+   },
+   "original_threshold": {
+    "tp": 25,
+    "fp": 23,
+    "removed_one": 14,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 5
+   },
+   "sham_threshold": {
+    "tp": 25,
+    "fp": 24,
+    "removed_one": 14,
+    "persistent_one": 3,
+    "distance2_9": 1,
+    "distant": 6
+   },
+   "near_threshold": {
+    "tp": 36,
+    "fp": 70,
+    "removed_one": 30,
+    "persistent_one": 4,
+    "distance2_9": 7,
+    "distant": 29
+   }
+  },
+  {
+   "seed": 2,
+   "score": "gain",
+   "arm": "near",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 1,
+    "persistent_one": 2,
+    "distance2_9": 5,
+    "distant": 22
+   },
+   "original_threshold": {
+    "tp": 26,
+    "fp": 12,
+    "removed_one": 0,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 9
+   },
+   "sham_threshold": {
+    "tp": 26,
+    "fp": 12,
+    "removed_one": 0,
+    "persistent_one": 3,
+    "distance2_9": 0,
+    "distant": 9
+   },
+   "near_threshold": {
+    "tp": 34,
+    "fp": 32,
+    "removed_one": 0,
+    "persistent_one": 4,
+    "distance2_9": 4,
+    "distant": 24
+   }
+  },
+  {
+   "seed": 2,
+   "score": "loss",
+   "arm": "original",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 7,
+    "persistent_one": 0,
+    "distance2_9": 18,
+    "distant": 5
+   },
+   "original_threshold": {
+    "tp": 5,
+    "fp": 19,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 15,
+    "distant": 2
+   },
+   "sham_threshold": {
+    "tp": 5,
+    "fp": 25,
+    "removed_one": 3,
+    "persistent_one": 1,
+    "distance2_9": 19,
+    "distant": 2
+   },
+   "near_threshold": {
+    "tp": 5,
+    "fp": 28,
+    "removed_one": 4,
+    "persistent_one": 1,
+    "distance2_9": 20,
+    "distant": 3
+   }
+  },
+  {
+   "seed": 2,
+   "score": "loss",
+   "arm": "sham",
+   "own_cut_below_sham": false,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 6,
+    "persistent_one": 0,
+    "distance2_9": 22,
+    "distant": 2
+   },
+   "original_threshold": {
+    "tp": 5,
+    "fp": 20,
+    "removed_one": 1,
+    "persistent_one": 1,
+    "distance2_9": 15,
+    "distant": 3
+   },
+   "sham_threshold": {
+    "tp": 5,
+    "fp": 26,
+    "removed_one": 2,
+    "persistent_one": 1,
+    "distance2_9": 18,
+    "distant": 5
+   },
+   "near_threshold": {
+    "tp": 5,
+    "fp": 26,
+    "removed_one": 2,
+    "persistent_one": 1,
+    "distance2_9": 18,
+    "distant": 5
+   }
+  },
+  {
+   "seed": 2,
+   "score": "loss",
+   "arm": "near",
+   "own_cut_below_sham": true,
+   "ties_at_cut": 1,
+   "cal_top30": {
+    "removed_one": 1,
+    "persistent_one": 0,
+    "distance2_9": 26,
+    "distant": 3
+   },
+   "original_threshold": {
+    "tp": 4,
+    "fp": 21,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 16,
+    "distant": 4
+   },
+   "sham_threshold": {
+    "tp": 5,
+    "fp": 23,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 18,
+    "distant": 4
+   },
+   "near_threshold": {
+    "tp": 5,
+    "fp": 24,
+    "removed_one": 0,
+    "persistent_one": 1,
+    "distance2_9": 19,
+    "distant": 4
+   }
+  }
+ ]
+}
