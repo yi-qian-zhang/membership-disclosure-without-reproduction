@@ -1,4 +1,4 @@
-# Measuring Privacy Leakage in Genomic Language Models Across Sequence Representations and Audit Protocols
+# How Calibration and Sequence Context Shape Privacy Audits of Genomic Language Models
 
 [English](README.md) | **简体中文**
 
