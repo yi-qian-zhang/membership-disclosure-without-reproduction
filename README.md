@@ -1,10 +1,10 @@
-# How Calibration and Sequence Context Shape Privacy Audits of Genomic Language Models
+# Calibration and Sequence Context in Privacy Audits of Genomic Language Models
 
 **English** | [简体中文](README.zh-CN.md)
 
 ## Current audit
 
-How many members does a genomic language model recognize at a given false positive rate (FPR)? How often can it recover a hidden sequence? We vary the records used to set the threshold, then test recovery under different tokenizations and contexts.
+We test how the choice of calibration records affects membership detection at a nominal 1% false positive rate (FPR). We also measure how token width and the sequence context available to the decoder affect exact recovery of hidden DNA.
 
 [Check published results](#check-the-aggregates) · [Rebuild from inputs](#paired-audit) · [Use local exports](#local-figures) · [Earlier versions](docs/ARCHIVE.md)
 

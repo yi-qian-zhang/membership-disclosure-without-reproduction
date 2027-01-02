@@ -1,10 +1,10 @@
-# How Calibration and Sequence Context Shape Privacy Audits of Genomic Language Models
+# Calibration and Sequence Context in Privacy Audits of Genomic Language Models
 
 [English](README.md) | **简体中文**
 
 ## 当前版本的审计与复现
 
-在给定误报率（FPR）下，基因组语言模型能识别多少成员记录？它又能多大程度上恢复被隐藏的序列？我们分别考察校准集如何改变判定阈值，以及分词和上下文如何影响序列恢复。
+我们在名义误报率（FPR）为 1% 的条件下，评估校准记录的选择如何影响成员检出。我们还比较不同分词宽度和解码上下文下，模型精确恢复隐藏 DNA 序列的能力。
 
 [核对发布结果](#离线核对汇总) · [从输入重建](#配对审计) · [使用本地汇总](#local-figures) · [历史版本](docs/ARCHIVE.zh-CN.md)
 
