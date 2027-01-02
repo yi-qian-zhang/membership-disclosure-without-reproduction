@@ -346,14 +346,15 @@ def slots(data):
         for k in ks:
             values = data[host, k]
             v = mean(values)
-            ax.errorbar(k, v, yerr=[[v - min(values)], [max(values) - v]], fmt=marker,
-                        ms=5, color=color, capsize=0, elinewidth=.85,
-                        ecolor=RANGE_COLOR[color], barsabove=False, zorder=3)
             if i:
-                # Leave the central position for the mean and range, even when
-                # several seed estimates coincide at zero.
+                ax.plot(k, v, marker=marker, ms=5, color=color, zorder=3)
+                # Offset the seeds so coincident zeros remain visible.
                 ax.plot([k - .18, k + .18, k + .34], values, "o", ms=3.6, mec="black",
                         mfc="white", mew=.8, zorder=4)
+            else:
+                ax.errorbar(k, v, yerr=[[v - min(values)], [max(values) - v]], fmt=marker,
+                            ms=5, color=color, capsize=0, elinewidth=.85,
+                            ecolor=RANGE_COLOR[color], barsabove=False, zorder=3)
             value = f"{v:.2f}" if i else f"{v:.1f}"
             side = i and k >= 4
             dx = -5 if side else (-6 if k in (4, 5) else 0)
